@@ -1,0 +1,20 @@
+{
+  "name": "Field Recon Sketch - GCP and Manhole Survey",
+  "short_name": "Recon Sketch",
+  "description": "Offline-first reconnaissance sketch for ground control points and manhole covers, with geotagged photos.",
+  "author": "Batuhan Alkaya (https://github.com/sphericly)",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#1b5e20",
+  "lang": "en",
+  "categories": ["productivity", "utilities", "navigation"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
