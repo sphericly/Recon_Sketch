@@ -684,6 +684,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
    High-contrast, touch-first (min 48px targets), tablet landscape friendly.
    ========================================================================== */
 :root {
+  --k: 0.9; /* size factor for ALL clickable controls (1 = original size) */
   --bg: #ffffff; --fg: #111111; --muted: #4a4a4a;
   --surface: #ffffff; --surface2: #eef1ee; --border: #1d1d1d; --line: #c3cac3;
   --accent: #1b5e20; --accent-fg: #ffffff; --accent-soft: #e3f1e4;
@@ -735,7 +736,7 @@ a { color: var(--info); }
   display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 4px 10px; border-radius: 999px;
   border: 2px solid var(--border); background: var(--surface); font-size: 14px; font-weight: 700; white-space: nowrap;
 }
-button.badge { min-height: 40px; }
+button.badge { min-height: calc(40px * var(--k)); font-size: calc(14px * var(--k)); padding: calc(4px * var(--k)) calc(10px * var(--k)); }
 .badge.ok { background: #e3f1e4; color: #0f3d12; border-color: #1b5e20; }
 .badge.warn { background: #fff1e0; color: #7a2e00; border-color: var(--warn); }
 .badge.bad { background: #fde7e7; color: #7f0d0d; border-color: var(--danger); }
@@ -749,7 +750,7 @@ button.badge { min-height: 40px; }
 
 /* ---------- Buttons ---------- */
 .btn {
-  min-height: 48px; min-width: 48px; padding: 8px 16px; border-radius: 10px; border: 2px solid var(--border);
+  min-height: calc(48px * var(--k)); min-width: calc(48px * var(--k)); padding: calc(8px * var(--k)) calc(16px * var(--k)); border-radius: calc(10px * var(--k)); border: 2px solid var(--border); font-size: calc(16px * var(--k));
   background: var(--surface); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   white-space: nowrap; user-select: none;
 }
@@ -758,15 +759,15 @@ button.badge { min-height: 40px; }
 .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
 .btn.ghost { border-color: var(--line); }
-.btn.big { min-height: 56px; font-size: 17px; padding: 10px 20px; }
+.btn.big { min-height: calc(56px * var(--k)); font-size: calc(17px * var(--k)); padding: calc(10px * var(--k)) calc(20px * var(--k)); }
 .btn.block { width: 100%; }
-.btn.small { min-height: 40px; padding: 4px 12px; font-size: 14px; }
-.btn svg { width: 22px; height: 22px; flex: none; }
+.btn.small { min-height: calc(40px * var(--k)); padding: calc(4px * var(--k)) calc(12px * var(--k)); font-size: calc(14px * var(--k)); }
+.btn svg { width: calc(22px * var(--k)); height: calc(22px * var(--k)); flex: none; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row > .grow { flex: 1; }
 
 .seg { display: inline-flex; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; flex: none; }
-.seg button { min-height: 44px; padding: 4px 14px; border: 0; background: var(--surface); font-weight: 700; border-right: 2px solid var(--border); }
+.seg button { min-height: calc(44px * var(--k)); padding: calc(4px * var(--k)) calc(14px * var(--k)); font-size: calc(16px * var(--k)); border: 0; background: var(--surface); font-weight: 700; border-right: 2px solid var(--border); }
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--accent); color: var(--accent-fg); }
 .seg .short { display: none; }
@@ -778,28 +779,31 @@ button.badge { min-height: 40px; }
 }
 #toolbar::-webkit-scrollbar { display: none; }
 .tb {
-  width: 64px; min-height: 60px; border-radius: 14px; border: 2px solid var(--border); background: var(--surface);
+  width: calc(64px * var(--k)); min-height: calc(60px * var(--k)); border-radius: calc(14px * var(--k)); border: 2px solid var(--border); background: var(--surface);
   box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px;
   flex: none;
 }
-.tb svg { width: 26px; height: 26px; }
-.tb span { font-size: 11px; font-weight: 700; line-height: 1; }
+.tb svg { width: calc(26px * var(--k)); height: calc(26px * var(--k)); }
+.tb span { font-size: calc(11px * var(--k)); font-weight: 700; line-height: 1; }
 .tb.on { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
 .tb.warn { background: #fff1e0; border-color: var(--warn); }
 body.panel-open #toolbar, body.panel-open #fab { right: calc(var(--panel-w) + 12px); }
 body.panel-open #minimapBox { display: none; }
 
 #fab {
-  position: absolute; right: max(16px, var(--safe-r)); bottom: calc(30px + var(--safe-b)); z-index: 950; width: 76px; height: 76px; border-radius: 50%;
+  position: absolute; right: max(16px, var(--safe-r)); bottom: calc(30px + var(--safe-b)); z-index: 950; width: calc(76px * var(--k)); height: calc(76px * var(--k)); border-radius: 50%;
   border: 3px solid #fff; background: var(--accent); color: #fff; padding: 0;
   box-shadow: 0 4px 14px rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center;
 }
-#fab svg { width: 40px; height: 40px; display: block; flex: none; } /* SVG "+" = exact centre (a text glyph sits off-centre) */
+#fab svg { width: calc(40px * var(--k)); height: calc(40px * var(--k)); display: block; flex: none; } /* SVG "+" = exact centre (a text glyph sits off-centre) */
 #readout {
   position: absolute; left: max(10px, var(--safe-l)); bottom: calc(10px + var(--safe-b)); z-index: 900; background: var(--surface);
-  border: 2px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 6px 10px; min-width: 260px; max-width: calc(100% - 120px);
-  font-variant-numeric: tabular-nums;
+  border: 2px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); padding: 0; min-width: 260px; max-width: calc(100% - 120px);
+  font-variant-numeric: tabular-nums; overflow: hidden;
 }
+#roBody { padding: 4px 10px 6px; border-top: 1px solid var(--line); }
+#readout.collapsed #roBody { display: none; }
+#readout.collapsed { min-width: 0; width: 150px; }
 .ro-row { display: flex; gap: 8px; align-items: baseline; min-height: 26px; cursor: pointer; }
 .ro-k { font-size: 12px; font-weight: 800; text-transform: uppercase; color: var(--muted); width: 50px; flex: none; }
 .ro-v { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -811,7 +815,7 @@ body.panel-open #minimapBox { display: none; }
   position: absolute; right: 108px; bottom: calc(12px + var(--safe-b)); z-index: 900; width: 210px; border: 2px solid var(--border); border-radius: 12px;
   background: var(--surface); box-shadow: var(--shadow); overflow: hidden;
 }
-.mm-head { width: 100%; min-height: 36px; border: 0; background: var(--surface); font-weight: 800; font-size: 13px; display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; }
+.mm-head { width: 100%; min-height: calc(36px * var(--k)); border: 0; background: var(--surface); font-weight: 800; font-size: calc(13px * var(--k)); display: flex; justify-content: space-between; align-items: center; padding: calc(4px * var(--k)) calc(10px * var(--k)); }
 #minimap { height: 150px; border-top: 1px solid var(--line); }
 #minimapBox.collapsed #minimap { display: none; }
 #minimapBox.collapsed { width: 130px; }
@@ -842,10 +846,10 @@ body.panel-open #minimapBox { display: none; }
 .cw-text span { font-size: 13px; color: var(--muted); max-width: 220px; }
 
 /* Leaflet control sizing for touch */
-.leaflet-touch .leaflet-bar a, .leaflet-bar a { width: 52px !important; height: 52px !important; line-height: 50px !important; font-size: 28px !important; }
+.leaflet-touch .leaflet-bar a, .leaflet-bar a { width: calc(52px * var(--k)) !important; height: calc(52px * var(--k)) !important; line-height: calc(50px * var(--k)) !important; font-size: calc(28px * var(--k)) !important; }
 .leaflet-touch .leaflet-bar, .leaflet-bar { border: 2px solid var(--border) !important; border-radius: 12px !important; box-shadow: var(--shadow) !important; overflow: hidden; }
 .leaflet-control-layers { border: 2px solid var(--border) !important; border-radius: 12px !important; box-shadow: var(--shadow) !important; }
-.leaflet-control-layers-toggle { width: 52px !important; height: 52px !important; }
+.leaflet-control-layers-toggle { width: calc(52px * var(--k)) !important; height: calc(52px * var(--k)) !important; }
 .leaflet-control-layers-expanded { padding: 10px 14px !important; font-size: 16px; }
 .leaflet-control-layers label { padding: 8px 0; font-size: 16px; }
 .leaflet-control-layers input { width: 22px; height: 22px; vertical-align: middle; margin-right: 6px; }
@@ -916,17 +920,17 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .kv dt { color: var(--muted); font-weight: 700; } .kv dd { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; word-break: break-all; }
 
 .swatches { display: flex; gap: 12px; }
-.swatch { width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--border); position: relative; }
+.swatch { width: calc(56px * var(--k)); height: calc(56px * var(--k)); border-radius: 50%; border: 3px solid var(--border); position: relative; }
 .swatch.on::after { content: "\2713"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 28px; font-weight: 900; text-shadow: 0 0 3px #000; }
 .swatch.on { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--border); }
 .sw-red { background: var(--c-red); } .sw-blue { background: var(--c-blue); } .sw-green { background: var(--c-green); }
 
 .typepick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.typepick button { min-height: 68px; text-align: left; padding: 6px 10px; border-radius: 14px; border: 3px solid var(--line); background: var(--surface); font-size: 18px; font-weight: 800; display: flex; gap: 10px; align-items: center; justify-content: center; }
+.typepick button { min-height: calc(68px * var(--k)); text-align: left; padding: calc(6px * var(--k)) calc(10px * var(--k)); border-radius: calc(14px * var(--k)); border: 3px solid var(--line); background: var(--surface); font-size: calc(18px * var(--k)); font-weight: 800; display: flex; gap: 10px; align-items: center; justify-content: center; }
 .typepick button.on { border-color: var(--accent); background: var(--accent-soft); }
-.typepick svg { width: 34px; height: 34px; }
+.typepick svg { width: calc(34px * var(--k)); height: calc(34px * var(--k)); }
 .methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-.methods .btn { min-height: 64px; white-space: normal; text-align: center; }
+.methods .btn { min-height: calc(64px * var(--k)); white-space: normal; text-align: center; }
 
 /* Photos in panel */
 .role { border: 2px solid var(--line); border-radius: 12px; padding: 8px; margin-bottom: 10px; }
@@ -935,10 +939,10 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .role-head .st { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #ffe0b2; color: #6d2a00; }
 .role-head .st.ok { background: #c8e6c9; color: #0f3d12; }
 .role-head .st.opt { background: var(--surface2); color: var(--muted); }
-.pn-actions .btn.primary.big { min-height: 64px; font-size: 20px; }
+.pn-actions .btn.primary.big { min-height: calc(64px * var(--k)); font-size: calc(20px * var(--k)); }
 .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.thumb { width: 118px; border: 2px solid var(--border); border-radius: 10px; overflow: hidden; background: #000; position: relative; padding: 0; }
-.thumb img { width: 100%; height: 88px; object-fit: cover; display: block; }
+.thumb { width: calc(118px * var(--k)); border: 2px solid var(--border); border-radius: 10px; overflow: hidden; background: #000; position: relative; padding: 0; }
+.thumb img { width: 100%; height: calc(88px * var(--k)); object-fit: cover; display: block; }
 .thumb .fn { display: block; font-size: 11px; background: var(--surface); padding: 2px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, Menlo, Consolas, monospace; }
 .thumb .hd { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.7); color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
 .thumb .hd.ok { background: rgba(27,94,32,.95); } .thumb .hd.bad { background: rgba(183,28,28,.95); }
@@ -973,12 +977,12 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 }
 .toast.ok { border-left-color: #66bb6a; } .toast.warn { border-left-color: #ffa726; } .toast.error { border-left-color: #ef5350; }
 .toast .msg { flex: 1; }
-.toast button { min-height: 44px; border-radius: 8px; border: 2px solid #fff; background: transparent; color: #fff; font-weight: 800; padding: 4px 14px; }
+.toast button { min-height: calc(44px * var(--k)); border-radius: 8px; border: 2px solid #fff; background: transparent; color: #fff; font-weight: 800; padding: calc(4px * var(--k)) calc(14px * var(--k)); font-size: calc(16px * var(--k)); }
 #banners { flex: none; z-index: 1090; }
 .banner { display: flex; gap: 10px; align-items: center; padding: 8px 12px; font-weight: 700; border-bottom: 2px solid var(--border); flex-wrap: wrap; }
 .banner.bad { background: #b71c1c; color: #fff; } .banner.warn { background: #ffe0b2; color: #4a1f00; } .banner.info { background: #e3f2fd; color: #0d2a4d; }
 .banner .msg { flex: 1; min-width: 200px; }
-.banner .btn { min-height: 40px; background: #fff; color: #111; border-color: #111; }
+.banner .btn { min-height: calc(40px * var(--k)); background: #fff; color: #111; border-color: #111; }
 
 /* ---------- Camera ---------- */
 #camera { position: fixed; inset: 0; background: #000; z-index: 5000; color: #fff; }
@@ -989,7 +993,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 .cam-top .btn, .cam-bottom .btn { background: rgba(0,0,0,.55); color: #fff; border-color: #fff; }
 .cam-top .btn.primary, .cam-bottom .btn.primary { background: var(--accent); border-color: #fff; }
 .cam-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(18px + var(--safe-b)); display: flex; align-items: center; justify-content: space-between; gap: 12px; background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.75)); }
-#camShutter { width: 86px; height: 86px; border-radius: 50%; border: 6px solid #fff; background: #e53935; box-shadow: 0 0 0 3px #000; flex: none; }
+#camShutter { width: calc(86px * var(--k)); height: calc(86px * var(--k)); border-radius: 50%; border: 6px solid #fff; background: #e53935; box-shadow: 0 0 0 3px #000; flex: none; }
 #camShutter:active { transform: scale(.94); }
 #camShutter:disabled { background: #777; }
 .cam-spacer { width: 120px; }
@@ -1010,8 +1014,8 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 @media (max-width: 1180px) {
   .brand-text { display: none; }
   #btnSettings .lbl { display: none; }
-  #btnSettings { padding: 8px 12px; }
-  .seg button { padding: 4px 10px; }
+  #btnSettings { padding: calc(8px * var(--k)) calc(12px * var(--k)); }
+  .seg button { padding: calc(4px * var(--k)) calc(10px * var(--k)); }
   .seg .long { display: none; } .seg .short { display: inline; }
 }
 @media (max-width: 900px) {
@@ -1020,24 +1024,24 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 }
 @media (max-width: 600px) {
   .brand { display: none; }
-  .seg button { padding: 4px 7px; font-size: 14px; }
+  .seg button { padding: calc(4px * var(--k)) calc(7px * var(--k)); font-size: calc(14px * var(--k)); }
   .badge { padding: 4px 7px; font-size: 13px; }
 }
 @media (max-width: 760px) {
   #btnExport .lbl { display: none; }
-  #btnExport { padding: 8px 12px; }
+  #btnExport { padding: calc(8px * var(--k)) calc(12px * var(--k)); }
   #netBadge { display: none; }
 }
 @media (max-width: 700px) {
   .brand-text { display: none; }
-  #minimapBox { width: 150px; } #minimap { height: 110px; }
+  #minimapBox { width: 150px; bottom: calc(150px + var(--safe-b)); } #minimap { height: 110px; } /* above the taller coordinate panel */
   #readout { min-width: 0; max-width: calc(100% - 110px); }
   .ro-v { font-size: 13px; }
-  .tb { width: 56px; min-height: 54px; }
+  .tb { width: calc(56px * var(--k)); min-height: calc(54px * var(--k)); }
 }
 @media (max-height: 520px) {
   #minimapBox { display: none; }
-  .tb { min-height: 48px; } .tb span { display: none; }
+  .tb { min-height: calc(48px * var(--k)); } .tb span { display: none; }
 }
 </style>
 <!-- ===== Libraries inlined for offline use (no CDN at runtime) ===== -->
@@ -1120,9 +1124,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     </nav>
 
     <div id="readout">
-      <div class="ro-row" id="roCenter" title="Tap to copy"><span class="ro-k" id="roCenterK">Center</span><span class="ro-v" id="roCenterV">-</span></div>
-      <div class="ro-row" id="roGps" title="Tap to center on GPS"><span class="ro-k">GPS</span><span class="ro-v" id="roGpsV">off</span></div>
-      <div class="ro-crs"><span id="roCrs">-</span><span id="roScale"></span></div>
+      <button id="roToggle" class="mm-head" aria-expanded="true"><span>Coordinates</span><span id="roArrow">&#9662;</span></button>
+      <div id="roBody">
+        <div class="ro-row" id="roCenter" title="Tap to copy"><span class="ro-k" id="roCenterK">Center</span><span class="ro-v" id="roCenterV">-</span></div>
+        <div class="ro-row" id="roGps" title="Tap to center on GPS"><span class="ro-k">GPS</span><span class="ro-v" id="roGpsV">off</span></div>
+        <div class="ro-crs"><span id="roCrs">-</span><span id="roScale"></span></div>
+      </div>
     </div>
 
     <div id="minimapBox">
@@ -1197,7 +1204,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.2.1' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.3.1' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -1214,13 +1221,18 @@ const COLORS = { red: '#d32f2f', blue: '#1565c0', green: '#2e7d32' };
  */
 const TYPES = {
   tgcp: { label: 'tGCP', long: 'Temporary GCP', roles: ['close', 'wide'], required: ['close', 'wide'], prefixKey: 'tgcpPrefix', defPrefix: 'tGCP', colorKey: 'colorTgcp', defColor: 'red', badge: '#6a1b9a', hint: 'close-up + wide (required)' },
-  manhole: { label: 'Manhole', long: 'Manhole cover', roles: ['north'], required: ['north'], prefixKey: 'mhPrefix', defPrefix: 'MH', colorKey: 'colorManhole', defColor: 'blue', badge: '#37474f', hint: '1 photo facing North (required)' },
+  manhole: { label: 'Manhole', long: 'Manhole cover', roles: ['north', 'wide'], required: ['north'], prefixKey: 'mhPrefix', defPrefix: 'MH', colorKey: 'colorManhole', defColor: 'blue', badge: '#37474f', hint: 'birds eye facing North (required) + wide angle' },
   gcp: { label: 'GCP', long: 'Ground Control Point', roles: ['close', 'wide'], required: ['close', 'wide'], prefixKey: 'gcpPrefix', defPrefix: 'GCP', colorKey: 'colorGcp', defColor: 'green', badge: '#00695c', hint: 'close-up + wide (required)' },
   other: { label: 'Other', long: 'Other point', roles: ['close', 'wide'], required: [], prefixKey: 'otherPrefix', defPrefix: 'P', colorKey: 'colorOther', defColor: 'blue', badge: '#5d4037', hint: 'photos optional' }
 };
 const TYPE_ORDER = ['tgcp', 'manhole', 'gcp', 'other'];
 const SCHEMA = 2;
-const ROLE_LABEL = { close: 'Close-up', wide: 'Wide', north: 'North-facing' };
+const ROLE_LABEL = { close: 'Close-up', wide: 'Wide', north: 'North facing Birds eye' };
+/** Per-type labels (same role keys = same file names, e.g. MH01_north.jpg / MH01_wide.jpg). */
+const ROLE_LABEL_TYPE = { manhole: { north: 'North facing Birds eye', wide: 'Wide angle' } };
+const roleLabel = (type, role) => (ROLE_LABEL_TYPE[type] && ROLE_LABEL_TYPE[type][role]) || ROLE_LABEL[role] || role;
+/** Photos of this type/role get a red north arrow burned into the top-right corner. */
+const hasNorthArrow = (type, role) => type === 'manhole' && role === 'north';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -1523,7 +1535,7 @@ const DEFAULTS = {
   allowDrag: true,
   photoMaxEdge: 4000, photoQuality: 0.92, exifSource: 'point', declination: 0,
   theme: 'light', wakeLock: true, backupReminderMin: 60,
-  minimapCollapsed: false, visibleTypes: TYPE_ORDER.slice(), baseLayer: 'esri', schema: SCHEMA,
+  minimapCollapsed: false, readoutCollapsed: false, visibleTypes: TYPE_ORDER.slice(), baseLayer: 'esri', schema: SCHEMA,
   maptilerKey: '', wayback: null, customTiles: []
 };
 const Settings = {
@@ -1927,7 +1939,7 @@ const LongPress = {
 /** Coordinate readout (map center / cursor + GPS) in the selected CRS. */
 const Readout = {
   update() {
-    if (!MapUI.map) return;
+    if (!MapUI.map || $('#readout').classList.contains('collapsed')) return; // live updates only while open
     const crs = CRS.current();
     const p = MapUI.cursor ? { lat: MapUI.cursor.lat, lon: MapUI.cursor.lng } : MapUI.center();
     $('#roCenterK').textContent = MapUI.cursor ? 'Cursor' : 'Center';
@@ -1936,7 +1948,17 @@ const Readout = {
     const g = GPS.fix;
     $('#roGpsV').textContent = g ? `${CRS.format(g.lat, g.lon, crs).text}  ±${g.acc.toFixed(1)} m${GPS.isStale() ? ' (stale)' : ''}` : GPS.stateText();
   },
+  /** Collapsible like the Overview panel (state remembered). */
+  setCollapsed(c, save) {
+    $('#readout').classList.toggle('collapsed', c);
+    $('#roArrow').innerHTML = c ? '&#9652;' : '&#9662;';
+    $('#roToggle').setAttribute('aria-expanded', String(!c));
+    if (save) Settings.set('readoutCollapsed', c);
+    if (!c) this.update();
+  },
   init() {
+    this.setCollapsed(!!Settings.v.readoutCollapsed);
+    $('#roToggle').addEventListener('click', () => this.setCollapsed(!$('#readout').classList.contains('collapsed'), true));
     $('#roCenter').addEventListener('click', () => { const c = MapUI.center(); const f = CRS.format(c.lat, c.lon); copyText(`${f.a}, ${f.b}`); });
     $('#roGps').addEventListener('click', () => GPS.centerOnMe());
   }
@@ -2588,7 +2610,9 @@ const AddFlow = {
         h('button', { class: 'btn', onclick: () => { const d = collect(); if (!d) return; modal.close(); Goto.open({ mode: 'add', data: d }); } }, '⌨ At typed coordinates...')
       );
     }
-    modal = UI.modal({ title: pre ? 'Add point at pin' : 'Add point', body, buttons: [{ label: 'Cancel' }] });
+    modal = UI.modal({ title: pre ? 'Add point at pin' : 'Add point', body, buttons: [
+      ...(pre ? [] : [{ label: 'Import GeoJSON...', cls: 'ghost', onClick: () => { setTimeout(() => GeoImport.open(), 0); } }]),
+      { label: 'Cancel' }] });
   },
   async atGps(d) {
     let f = GPS.fix;
@@ -2635,8 +2659,8 @@ const Place = {
 
 /* === 10. Point panel (side panel in landscape / bottom sheet in portrait) = */
 const CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2L9 4.5h6L16.8 7H20a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 7Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.8" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-const SOURCE_LABEL = { gps: 'GPS', manual_crosshair: 'Crosshair (manual)', manual_pin: 'Long-press pin (manual)', typed: 'Typed coordinates', dragged: 'Dragged on map' };
-const PHOTO_HINT = { tgcp: '(close-up + wide, required)', gcp: '(close-up + wide, required)', manhole: '(one photo facing North, required)', other: '(optional)' };
+const SOURCE_LABEL = { gps: 'GPS', manual_crosshair: 'Crosshair (manual)', manual_pin: 'Long-press pin (manual)', imported: 'Imported (GeoJSON)', typed: 'Typed coordinates', dragged: 'Dragged on map' };
+const PHOTO_HINT = { tgcp: '(close-up + wide, required)', gcp: '(close-up + wide, required)', manhole: '(North facing Birds eye required, Wide angle optional)', other: '(optional)' };
 
 const Panel = {
   id: null,
@@ -2713,7 +2737,7 @@ const Panel = {
     for (const role of roles) {
       const list = p.photos.filter(x => x.role === role).sort((a, b) => a.seq - b.seq);
       const blk = h('div', { class: 'role' },
-        h('div', { class: 'role-head' }, h('b', {}, ROLE_LABEL[role] || role),
+        h('div', { class: 'role-head' }, h('b', {}, roleLabel(p.type, role)),
           h('span', { class: 'st' + (list.length ? ' ok' : (required.includes(role) ? '' : ' opt')) }, list.length ? list.length + ' photo' + (list.length > 1 ? 's' : '') : (required.includes(role) ? 'missing' : 'optional'))));
       const thumbs = h('div', { class: 'thumbs' });
       for (const ph of list) {
@@ -2727,7 +2751,7 @@ const Panel = {
         thumbs.append(h('button', { class: 'thumb', title: 'View / retake / delete', onclick: () => this.viewPhoto(p.id, ph.id) }, img, hd, h('span', { class: 'fn' }, names.get(ph.id))));
       }
       if (list.length) blk.append(thumbs);
-      const label = ROLE_LABEL[role] || role;
+      const label = roleLabel(p.type, role);
       if (!list.length) {
         blk.append(h('button', { class: 'btn big block ' + (required.includes(role) ? 'primary' : ''), html: CAM_SVG + ' ' + esc(label) + ' photo', onclick: () => Photos.take(p.id, role) }));
       } else {
@@ -2782,6 +2806,11 @@ const Panel = {
       if (v !== p.code) { const err = Points.validateCode(v, p.id); if (err) { codeErr.textContent = err + ' (not saved)'; codeIn.focus(); codeIn.scrollIntoView({ block: 'center' }); return; } }
       this.close(); UI.toast(`${v || p.code} saved \u2714`, { type: 'ok', timeout: 1600 });
     };
+    if (p.props && Object.keys(p.props).length) {
+      const kv = h('dl', { class: 'kv' });
+      for (const [k, v] of Object.entries(p.props)) kv.append(h('dt', {}, k), h('dd', {}, typeof v === 'object' ? JSON.stringify(v) : String(v)));
+      body.append(h('section', { class: 'pn-sec' }, h('details', {}, h('summary', { style: 'font-weight:800;min-height:40px;cursor:pointer' }, `Imported attributes (${Object.keys(p.props).length})` + (p.importFile ? ' - ' + p.importFile : '')), kv)));
+    }
     body.append(h('section', { class: 'pn-sec pn-actions' },
       h('button', { class: 'btn primary big block', onclick: done }, '\u2714 Done'),
       h('button', { class: 'btn danger block', style: 'margin-top:36px', onclick: async () => {
@@ -2803,9 +2832,10 @@ const Panel = {
         h('dt', {}, 'Size'), h('dd', {}, `${ph.width}×${ph.height} px, ${fmtBytes(rec.blob.size)}`),
         h('dt', {}, 'Captured'), h('dd', {}, fmtDateTime(ph.captured) + ' (' + (ph.source === 'file' ? 'system camera / file' : 'in-app camera') + ')'),
         h('dt', {}, 'Heading'), h('dd', {}, ph.heading != null ? `${ph.heading.toFixed(1)}° ${ph.headingRef === 'T' ? 'true' : 'magnetic'}` + (ph.role === 'north' ? (Math.abs(dn) <= 10 ? ' - facing North ✔' : ` - ${Math.round(Math.abs(dn))}° off North ⚠`) : '') : 'not recorded'),
+        h('dt', {}, 'North arrow'), h('dd', {}, hasNorthArrow(p.type, ph.role) ? (ph.northArrow ? 'burned into the photo (top-right)' : 'not added (no compass heading)') : 'no (not used for this photo type)'),
         h('dt', {}, 'Device GPS'), h('dd', {}, ph.device ? `${ph.device.lat.toFixed(7)}, ${ph.device.lon.toFixed(7)} ±${(ph.device.acc || 0).toFixed(1)} m` : 'not available')));
     UI.modal({
-      title: `${p.code} - ${ROLE_LABEL[ph.role] || ph.role}`, wide: true, body, onClose: () => URL.revokeObjectURL(url),
+      title: `${p.code} - ${roleLabel(p.type, ph.role)}`, wide: true, body, onClose: () => URL.revokeObjectURL(url),
       buttons: [
         { label: 'Delete photo', cls: 'danger', onClick: async () => { if (!(await UI.confirm(`Delete ${esc(name)}?`, { ok: 'Delete', danger: true }))) return false; await Photos.remove(p, ph.id); } },
         { label: 'Retake', onClick: () => { Photos.take(p.id, ph.role, ph.id); /* not awaited: modal closes, camera opens */ } },
@@ -2900,29 +2930,49 @@ const Camera = {
     c.getContext('2d').drawImage(v, 0, 0);
     return new Promise(r => c.toBlob(b => r(b), 'image/jpeg', 0.95));
   },
-  review(blob, source, heading, fix) {
+  async review(blob, source, heading, fix) {
+    const token = (this._reviewToken = (this._reviewToken || 0) + 1);
     this.result = {
       blob, source, heading: heading == null ? null : heading, headingRef: Compass.ref(),
-      device: fix || (GPS.fix && !GPS.isStale() ? Object.assign({}, GPS.fix) : null), captured: new Date().toISOString()
+      device: fix || (GPS.fix && !GPS.isStale() ? Object.assign({}, GPS.fix) : null), captured: new Date().toISOString(), northArrow: false
     };
+    const acc = $('#camAccept'); acc.textContent = 'Accept'; acc.disabled = false;
+    $('#camLive').hidden = true; $('#camReviewBar').hidden = false;
+    let info = 'Check the photo, then Accept or Retake.', arrowNote = '';
+    if (this.opts.northArrow) {
+      // heading was read when the shutter was pressed; system-camera photos have no shutter-time heading
+      if (source === 'camera' && heading != null) {
+        acc.disabled = true; $('#camReviewInfo').textContent = 'Adding north arrow...';
+        try {
+          const burned = await NorthArrow.burn(blob, heading);
+          if (token !== this._reviewToken) return; // retaken meanwhile
+          this.result.blob = blob = burned; this.result.northArrow = true; arrowNote = ' North arrow added (top-right).';
+        } catch (e) { arrowNote = ' Could not draw the north arrow: ' + errMsg(e); }
+        acc.disabled = false;
+      } else {
+        acc.textContent = 'Save without arrow';
+        arrowNote = source === 'file'
+          ? ' \u26a0 No north arrow: photos from the system camera have no compass heading at the shutter moment. Retake with the in-app camera, or save without arrow.'
+          : ' \u26a0 No compass heading at the shutter moment: the north arrow cannot be added. Allow motion sensors / wait for the compass and Retake, or save without arrow.';
+      }
+    }
     if (this.reviewUrl) URL.revokeObjectURL(this.reviewUrl);
     this.reviewUrl = URL.createObjectURL(blob);
     const img = $('#camReview'); img.src = this.reviewUrl; img.hidden = false;
-    $('#camLive').hidden = true; $('#camReviewBar').hidden = false;
-    let info = 'Check the photo, then Accept or Retake.';
     if (this.opts.role === 'north') {
-      if (heading == null) info = '⚠ No compass heading recorded - make sure the photo faces North.';
-      else { const dn = Compass.deltaNorth(heading); info = Math.abs(dn) <= 10 ? `✔ Heading ${Math.round(heading)}° - facing North` : `⚠ Heading ${Math.round(heading)}° is ${Math.round(Math.abs(dn))}° off North (limit ±10°). Retake?`; }
-    } else if (heading != null) info = `Heading ${Math.round(heading)}°. Accept or Retake.`;
-    $('#camReviewInfo').textContent = info;
+      if (heading != null) { const dn = Compass.deltaNorth(heading); info = Math.abs(dn) <= 10 ? `\u2714 Heading ${Math.round(heading)}\u00b0 - facing North.` : `Heading ${Math.round(heading)}\u00b0 (${Math.round(Math.abs(dn))}\u00b0 off North).`; }
+      else info = '';
+    } else if (heading != null) info = `Heading ${Math.round(heading)}\u00b0. Accept or Retake.`;
+    $('#camReviewInfo').textContent = (info + arrowNote).trim();
   },
   retake() {
+    this._reviewToken = (this._reviewToken || 0) + 1;
     const wasFile = this.result && this.result.source === 'file';
     this.result = null; this.showLive();
     if (this.stream) $('#camShutter').disabled = false;
     else if (wasFile) this.system();
   },
-  accept() { const r = this.result; this.close(r); },
+  accept() { if ($('#camAccept').disabled) return; const r = this.result; this.close(r); },
   close(r = null) {
     this.stopStream(); if (this.unsub) { this.unsub(); this.unsub = null; }
     $('#camera').hidden = true; this.msg(null);
@@ -2949,13 +2999,52 @@ const Camera = {
   }
 };
 
+/**
+ * Red north arrow (arrow + upright "N") burned into the top-right corner of a photo.
+ * heading = compass heading of the image's "up" direction at the shutter moment (screen
+ * rotation already applied by Compass), so true/magnetic north in the image is at -heading.
+ * Size scales with the photo; thin white outline keeps it readable on light and dark ground.
+ */
+const NorthArrow = {
+  draw(ctx, w, h, heading) {
+    const m = Math.min(w, h), S = Math.max(24, Math.round(m * 0.09)), pad = Math.round(m * 0.025);
+    const cx = w - pad - S / 2, cy = pad + S / 2;
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff'; ctx.fillStyle = '#e53935';
+    ctx.translate(cx, cy); ctx.rotate(-heading * Math.PI / 180);
+    const P = [[0, -0.5], [0.32, -0.05], [0.12, -0.05], [0.12, 0.46], [-0.12, 0.46], [-0.12, -0.05], [-0.32, -0.05]];
+    ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S)); ctx.closePath();
+    ctx.lineWidth = Math.max(2, S * 0.07); ctx.stroke(); ctx.fill();
+    ctx.restore();
+    ctx.save(); // "N" stays upright, just below the arrow
+    ctx.font = `900 ${Math.round(S * 0.52)}px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(2, S * 0.1); ctx.strokeStyle = '#fff'; ctx.fillStyle = '#e53935';
+    const ty = cy + S / 2 + S * 0.08;
+    ctx.strokeText('N', cx, ty); ctx.fillText('N', cx, ty);
+    ctx.restore();
+    return { cx, cy, S };
+  },
+  async burn(blob, heading) {
+    const src = await Photos.decode(blob);
+    const w = src.naturalWidth || src.width, ht = src.naturalHeight || src.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = ht;
+    const ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0, w, ht); if (src.close) src.close();
+    this.draw(ctx, w, ht, heading);
+    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
+    c.width = c.height = 0;
+    if (!out) throw new Error('Could not encode the photo.');
+    return out;
+  }
+};
+
 const Photos = {
   urls: new Map(), // photoId -> thumbnail object URL
   /** Start a capture for a point/role. replaceId = retake (keeps the file slot). Call from a tap. */
   async take(pointId, role, replaceId) {
     const permP = Compass.requestPermission(); // must run inside the tap on iOS
     const p = Points.get(pointId); if (!p) return;
-    const res = await Camera.open({ title: `${p.code} - ${ROLE_LABEL[role] || role} photo${replaceId ? ' (retake)' : ''}`, role, permP });
+    const res = await Camera.open({ title: `${p.code} - ${roleLabel(p.type, role)} photo${replaceId ? ' (retake)' : ''}`, role, permP, northArrow: hasNorthArrow(p.type, role) });
     if (!res) return;
     const close = UI.toast('Processing photo...', { timeout: 60000 });
     try {
@@ -2968,7 +3057,7 @@ const Photos = {
     const proc = await this.process(res.blob);
     const dev = res.device ? { lat: res.device.lat, lon: res.device.lon, alt: res.device.alt == null ? null : res.device.alt, acc: res.device.acc, ts: res.device.ts } : null;
     const meta = { role, captured: res.captured, heading: res.heading == null ? null : +res.heading.toFixed(1), headingRef: res.headingRef,
-      device: dev, width: proc.width, height: proc.height, size: proc.blob.size, source: res.source };
+      device: dev, width: proc.width, height: proc.height, size: proc.blob.size, source: res.source, northArrow: !!res.northArrow };
     let ph = replaceId ? p.photos.find(x => x.id === replaceId) : null;
     if (ph) Object.assign(ph, meta);
     else {
@@ -3197,6 +3286,165 @@ const Goto = {
     const m = UI.modal({ title: add ? `Add ${TYPES[opts.data.type].label} ${opts.data.code} at coordinates` : 'Go to coordinates', body,
       buttons: [{ label: 'Cancel' }, { label: add ? 'Add point' : 'Go', cls: 'primary', onClick: go }] });
     setTimeout(() => { A.focus(); A.select(); }, 50);
+  }
+};
+
+/* === 12b. GeoJSON import ("+" menu -> Import GeoJSON) =====================
+   Flow: choose category (tGCP / Manhole / Other) -> file picker -> validate ->
+   duplicates (same ID or number as existing points): Skip or Add as new ->
+   points are added like hand-made ones (position_source "imported").
+   Coordinates are GeoJSON [lon, lat] WGS84. A legacy "crs" member (e.g.
+   urn:ogc:def:crs:EPSG::5254) is converted with the app's proj4 definitions;
+   an unknown CRS stops the import. Existing data is never overwritten.
+   The original properties are kept in point.props (exported as source_properties). */
+const GeoImport = {
+  TYPES: TYPE_ORDER.slice(), // all point classes: tGCP, Manhole, GCP, Other
+  open() {
+    let m;
+    const body = h('div', {}, h('p', {}, 'What do you want to import?'),
+      h('div', { class: 'typepick' }, this.TYPES.map(t => h('button', {
+        html: `${SYM[t](TYPES[t].badge)}<span>${esc(TYPES[t].label)}</span>`,
+        onclick: () => { m.close(); this.pick(t); } // file picker opened directly from this tap
+      }))),
+      h('p', { class: 'hint' }, 'Point features are added to the chosen category. Lines/polygons are skipped. Existing points are never changed.'));
+    m = UI.modal({ title: 'Import GeoJSON', body, buttons: [{ label: 'Cancel' }] });
+  },
+  pick(type) {
+    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // iOS greys out unknown extensions like .geojson, so no filter there (the content is checked anyway)
+    const inp = h('input', { type: 'file', style: 'display:none', accept: iOS ? null : '.geojson,.json,application/geo+json,application/json' });
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0]; inp.remove();
+      if (f) this.importFile(f, type).catch(e => this.fail(errMsg(e)));
+    });
+    document.body.append(inp); inp.click();
+  },
+  fail(msg) { UI.modal({ title: 'Import failed', body: h('div', { class: 'note-box bad', style: 'white-space:pre-line' }, msg), buttons: [{ label: 'OK', cls: 'primary' }] }); },
+
+  /** CRS from a legacy GeoJSON "crs" member: null = WGS84 lon/lat, else a CRS object. Throws if unsupported. */
+  readCrs(gj) {
+    const name = gj && gj.crs && gj.crs.properties && gj.crs.properties.name;
+    if (!name) return null;
+    const n = String(name);
+    if (/CRS:?84$/i.test(n)) return null;
+    const m = /EPSG:{1,2}(\d+)$/i.exec(n) || /EPSG\/\d*\/?(\d+)$/i.exec(n);
+    if (!m) throw new Error(`The file uses an unsupported coordinate system ("${n}"). Re-save it as WGS84 (EPSG:4326) GeoJSON and try again.`);
+    const code = +m[1];
+    if (code === 4326) return null; // GeoJSON writers (GDAL/QGIS) still write lon, lat
+    const crs = CRS.fromEpsg(code);
+    if (!crs) throw new Error(`The file uses EPSG:${code}, which this app cannot convert. Nothing was imported. Re-save the file as WGS84 (EPSG:4326) GeoJSON and try again.`);
+    return crs;
+  },
+  /** Parse text -> {items:[{lon,lat,alt,props,fid,idx}], skipped:{reason:count}, crs} */
+  parse(text, type) {
+    let gj;
+    try { gj = JSON.parse(text); } catch (e) { throw new Error('The file is not valid JSON (it may be damaged or not a GeoJSON file).'); }
+    if (!gj || typeof gj !== 'object') throw new Error('The file is not a GeoJSON object.');
+    let feats;
+    if (gj.type === 'FeatureCollection') { if (!Array.isArray(gj.features)) throw new Error('Invalid FeatureCollection: "features" is missing.'); feats = gj.features; }
+    else if (gj.type === 'Feature') feats = [gj];
+    else if (['Point', 'MultiPoint', 'LineString', 'Polygon', 'MultiLineString', 'MultiPolygon', 'GeometryCollection'].includes(gj.type)) feats = [{ type: 'Feature', geometry: gj, properties: {} }];
+    else throw new Error('Not a GeoJSON file (expected a FeatureCollection, Feature or geometry).');
+    const crs = this.readCrs(gj);
+    const items = [], skipped = {};
+    const skip = r => { skipped[r] = (skipped[r] || 0) + 1; };
+    const label = TYPES[type].label;
+    feats.forEach((f, idx) => {
+      if (!f || f.type !== 'Feature') return skip('not a GeoJSON Feature');
+      const g = f.geometry;
+      if (!g || !g.type) return skip('no geometry');
+      let pts;
+      if (g.type === 'Point') pts = [g.coordinates];
+      else if (g.type === 'MultiPoint') pts = Array.isArray(g.coordinates) ? g.coordinates : [];
+      else return skip(`${g.type} geometry (only points can be imported as ${label})`);
+      if (!pts.length) return skip('empty geometry');
+      pts.forEach((c, k) => {
+        if (!Array.isArray(c) || c.length < 2 || !isFinite(c[0]) || !isFinite(c[1]) || c[0] === null || c[1] === null) return skip('invalid coordinates');
+        let lon = +c[0], lat = +c[1];
+        if (crs) { try { const w = CRS.inv(lon, lat, crs); lon = w.lon; lat = w.lat; } catch (e) { return skip('coordinate conversion failed'); } }
+        if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return skip('coordinates out of range (not lon/lat?)');
+        items.push({ lon, lat, alt: c.length > 2 && isFinite(c[2]) && c[2] !== null ? +c[2] : null, props: (f.properties && typeof f.properties === 'object') ? f.properties : {},
+          fid: f.id != null ? String(f.id) : null, part: pts.length > 1 ? k + 1 : 0, idx });
+      });
+    });
+    return { items, skipped, crs, total: feats.length };
+  },
+  /** Map common property names onto app fields. */
+  fields(it) {
+    const P = it.props, pick = keys => { for (const k of keys) { const v = P[k]; if (v != null && String(v).trim() !== '') return String(v).trim(); } return null; };
+    let code = pick(['number', 'code', 'Code', 'CODE', 'name', 'Name', 'NAME', 'label', 'Label', 'point', 'Point', 'no', 'No', 'NO', 'nokta', 'Nokta', 'ad', 'Ad', 'id', 'ID', 'Id']) || it.fid;
+    if (code && it.part) code += '_' + it.part;
+    const num = v => (v != null && v !== '' && isFinite(v)) ? +v : null;
+    const color = String(P.color || '').toLowerCase();
+    const created = P.created && !isNaN(Date.parse(P.created)) ? new Date(P.created).toISOString() : null;
+    return {
+      code, note: pick(['note', 'Note', 'notes', 'description', 'Description', 'desc', 'comment', 'remarks', 'aciklama', 'Aciklama']) || '',
+      color: COLORS[color] ? color : null, accuracy: num(P.accuracy_m != null ? P.accuracy_m : P.accuracy),
+      alt: it.alt != null ? it.alt : num(P.alt_m != null ? P.alt_m : (P.ele != null ? P.ele : (P.elevation != null ? P.elevation : P.alt))), created
+    };
+  },
+  /** Is this item a duplicate of an existing (or earlier imported) point? */
+  isDup(it, code, ids) {
+    if (it.fid && (ids.has(it.fid))) return true;
+    if (!code) return false;
+    const err = Points.validateCode(code);
+    return !!err && /already exists|same file names/.test(err);
+  },
+  async importFile(file, type) {
+    if (!/\.(geo)?json$/i.test(file.name) && !/json/i.test(file.type || '')) throw new Error(`"${file.name}" is not a .geojson or .json file.`);
+    const res = this.parse(await file.text(), type);
+    const reasons = Object.entries(res.skipped);
+    if (!res.items.length) throw new Error(`No importable points found in "${file.name}" (${res.total} feature(s)).` + (reasons.length ? '\n' + reasons.map(([r, n]) => `${n} × ${r}`).join('\n') : ''));
+    // duplicates against existing points (by point id / earlier import id, or by number)
+    const ids = new Set(); for (const p of Points.all.values()) { ids.add(p.id); if (p.importId) ids.add(p.importId); }
+    const seenCodes = new Set();
+    let dups = 0; const dupNames = [];
+    for (const it of res.items) {
+      const f = this.fields(it); const lc = f.code ? safeName(f.code).toLowerCase() : null;
+      if (this.isDup(it, f.code, ids) || (lc && seenCodes.has(lc))) { dups++; if (dupNames.length < 5) dupNames.push(f.code || it.fid); }
+      if (lc) seenCodes.add(lc);
+    }
+    let policy = 'new';
+    if (dups) {
+      policy = await new Promise(r => UI.modal({ title: 'Duplicates found', onClose: v => r(v || null),
+        body: `<p><b>${dups}</b> of ${res.items.length} point(s) have the same ID or number as points already in the project (e.g. ${esc(dupNames.join(', '))}).</p><p class="hint">Existing points are never overwritten. <b>Skip</b> leaves them out; <b>Add as new</b> imports them with a new number (suffix _2, _3...).</p>`,
+        buttons: [{ label: 'Cancel', value: null }, { label: 'Skip', value: 'skip' }, { label: 'Add as new', cls: 'primary', value: 'new' }] }));
+      if (!policy) return;
+    }
+    // build points (one by one so later items see earlier ones)
+    const now = new Date().toISOString(), added = [];
+    let dupSkipped = 0;
+    for (const it of res.items) {
+      const f = this.fields(it);
+      let code = f.code ? f.code.slice(0, 40) : null;
+      if (this.isDup(it, code, ids)) {
+        if (policy === 'skip') { dupSkipped++; continue; }
+        const base = code || Points.nextCode(type); let k = 2;
+        do { code = `${base}_${k++}`; } while (Points.validateCode(code));
+      }
+      if (!code || Points.validateCode(code)) code = Points.nextCode(type);
+      const p = Points.normalize({
+        id: uid(), code, type, color: f.color || Points.defColor(type), note: f.note, lat: it.lat, lon: it.lon, alt: f.alt, accuracy: f.accuracy,
+        created: f.created || now, updated: now, position_source: 'imported', photos: [], importId: it.fid, props: JSON.parse(JSON.stringify(it.props)), importFile: file.name
+      });
+      Points.all.set(p.id, p); ids.add(p.id); if (it.fid) ids.add(it.fid);
+      added.push(p);
+    }
+    if (dupSkipped) res.skipped['duplicate (skipped)'] = dupSkipped;
+    try {
+      for (let i = 0; i < added.length; i += 200) await DB.batch(added.slice(i, i + 200).map(p => ({ store: 'points', op: 'put', val: p })));
+    } catch (e) { for (const p of added) Points.all.delete(p.id); throw e; }
+    for (const p of added) Points.render(p);
+    if (added.length) {
+      Points.ensureVisible(type);
+      if (added.length === 1) MapUI.map.setView([added[0].lat, added[0].lon], 19);
+      else MapUI.map.fitBounds(L.latLngBounds(added.map(p => [p.lat, p.lon])), { padding: [60, 60], maxZoom: 19 });
+    }
+    const sk = Object.entries(res.skipped);
+    UI.modal({ title: 'Import finished', buttons: [{ label: 'OK', cls: 'primary' }], body:
+      `<p><b>${added.length}</b> point(s) imported as <b>${esc(TYPES[type].label)}</b> from <span class="mono">${esc(file.name)}</span>${res.crs ? ` (converted from ${esc(res.crs.name)})` : ''}.</p>` +
+      (sk.length ? `<div class="note-box warn"><b>Skipped ${sk.reduce((a, [, n]) => a + n, 0)}:</b><br>${sk.map(([r, n]) => `${n} × ${esc(r)}`).join('<br>')}</div>` : '') +
+      '<p class="hint">Imported points behave like hand-made ones: edit, add photos, delete, export. Their original attributes are kept and exported as "source_properties".</p>' });
   }
 };
 
@@ -3632,7 +3880,7 @@ const Exporter = {
       try { if (crs.geographic) { const g = CRS.fwd(p.lat, p.lon, crs); cg = { lat: CRS.fmtAngle(g.y, true), lon: CRS.fmtAngle(g.x, false) }; } else xy = CRS.fwd(p.lat, p.lon, crs); } catch (_) { }
       const photos = p.photos.slice().sort((a, b) => a.role.localeCompare(b.role) || a.seq - b.seq).map(ph => ({
         id: ph.id, file: names.get(ph.id), role: ph.role, heading_deg: ph.heading, heading_ref: ph.headingRef || null,
-        captured: ph.captured, width: ph.width, height: ph.height, source: ph.source,
+        captured: ph.captured, width: ph.width, height: ph.height, source: ph.source, north_arrow: !!ph.northArrow,
         device_gps: ph.device ? { lat: ph.device.lat, lon: ph.device.lon, accuracy_m: ph.device.acc, alt_m: ph.device.alt } : null
       }));
       const north = photos.find(x => x.role === 'north');
@@ -3663,7 +3911,8 @@ const Exporter = {
           accuracy_m: r.p.accuracy, alt_m: r.p.alt, created: r.p.created, updated: r.p.updated, position_source: r.p.position_source,
           photo_count: r.photos.length, photo_files: r.photos.map(x => x.file).join(';'), photos_missing: r.missing.join(';'),
           heading_deg: r.north ? r.north.heading_deg : null, heading_ref: r.north ? r.north.heading_ref : null,
-          photos: r.photos.map(x => Object.assign({}, x, { id: undefined }))
+          photos: r.photos.map(x => Object.assign({}, x, { id: undefined })),
+          source_properties: r.p.props || undefined
         }
       }))
     };
@@ -3722,7 +3971,8 @@ const Exporter = {
       '',
       'POINT TYPES AND PHOTO NAMING',
       '  tGCP    (temporary GCP): {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
-      '  Manhole                : {POINTNO}_north.jpg (taken facing North) - required',
+      '  Manhole                : {POINTNO}_north.jpg (North facing Birds eye, red north arrow top-right) - required',
+      '                           {POINTNO}_wide.jpg (Wide angle, no north arrow) - optional',
       '  GCP     (ground control): {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
       '  Other                  : {POINTNO}_close.jpg / _wide.jpg - optional',
       '  Extra photos of the same kind: _2, _3 ... Point numbers are converted to ASCII for file names.',
