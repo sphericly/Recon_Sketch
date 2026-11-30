@@ -950,6 +950,13 @@ body.panel-open #minimapBox { display: none; }
 .mk-lbl i.opt { background: #e3f2fd; color: #0d2a4d; }
 .mk.sel svg { filter: drop-shadow(0 0 3px #ffeb3b) drop-shadow(0 0 3px #ffeb3b) drop-shadow(0 0 1px #000); }
 .mk.sel .mk-lbl { background: #fff59d; }
+.mk.unl::before { content: ""; position: absolute; left: -9px; top: -9px; width: 46px; height: 46px; border-radius: 50%; border: 3px dashed #ff6f00; background: rgba(255,111,0,.15); pointer-events: none; }
+.pn-lock { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 8px 14px; min-height: 58px; border: 0; border-bottom: 2px solid var(--line);
+  background: #e8f5e9; color: #0f3d12; flex: none; font-size: 15px; }
+.pn-lock small { font-size: 12.5px; opacity: .85; }
+.pn-lock .pn-lock-ic { font-size: 26px; line-height: 1; }
+.pn-lock.open { background: #fff1e0; color: #7a2e00; box-shadow: inset 6px 0 0 #ff6f00; }
+[data-theme="dark"] .pn-lock { background: #1f3322; color: #c8e6c9; } [data-theme="dark"] .pn-lock.open { background: #3a2a14; color: #ffcc80; }
 .tmp-pin svg { filter: drop-shadow(0 0 1.5px #000); }
 .gps-dot { filter: drop-shadow(0 0 2px rgba(0,0,0,.6)); }
 
@@ -1341,7 +1348,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.5.0' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.6.0' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -2897,7 +2904,7 @@ const Points = {
     const col = COLORS[p.color] || COLORS.red, st = this.photoStatus(p);
     return L.divIcon({
       className: 'mk-wrap', iconSize: [28, 28], iconAnchor: SYM_ANCHOR[p.type],
-      html: `<div class="mk${Panel.id === p.id ? ' sel' : ''}">${SYM[p.type](col)}<span class="mk-lbl">${esc(p.code)}${st.optional
+      html: `<div class="mk${Panel.id === p.id ? ' sel' : ''}${this.unlockedId === p.id ? ' unl' : ''}">${SYM[p.type](col)}<span class="mk-lbl">${esc(p.code)}${st.optional
         ? (st.have ? `<i class="opt" title="photos (optional)">${st.have} ph</i>` : '')
         : `<i class="${st.done ? 'ok' : ''}" title="required photos">${st.have}/${st.need}</i>`}</span></div>`
     });
@@ -2905,7 +2912,7 @@ const Points = {
   render(p) {
     let m = this.markers.get(p.id);
     if (!m) {
-      m = L.marker([p.lat, p.lon], { icon: this.iconFor(p), draggable: !!Settings.v.allowDrag, autoPan: true, keyboard: false, riseOnHover: true });
+      m = L.marker([p.lat, p.lon], { icon: this.iconFor(p), draggable: false, autoPan: true, keyboard: false, riseOnHover: true });
       m.on('click', () => {
         if (SheetEdit.it) { if (SheetEdit.pick === 'map') SheetEdit.addCp(p.lat, p.lon, 'point:' + p.code); return; } // control point = this point
         if (!State.placing) Panel.open(p.id);
@@ -2913,11 +2920,29 @@ const Points = {
       m.on('dragend', () => this.onDragEnd(p.id, m));
       this.markers.set(p.id, m);
     } else { m.setLatLng([p.lat, p.lon]); m.setIcon(this.iconFor(p)); }
+    this.syncDrag(p, m);
     for (const [t, g] of Object.entries(this.groups)) {
       if (t === p.type) { if (!g.hasLayer(m)) g.addLayer(m); } else if (g.hasLayer(m)) g.removeLayer(m);
     }
   },
-  setDraggable(on) { for (const m of this.markers.values()) if (m.dragging) on ? m.dragging.enable() : m.dragging.disable(); },
+  /**
+   * Position lock: every point is locked. Only the point whose panel is open can be
+   * unlocked (lock button at the top of the panel); it locks again when the panel
+   * closes or another point is opened. Locked = no dragging, no "Move point".
+   */
+  unlockedId: null,
+  isUnlocked(p) { return !!p && this.unlockedId === p.id; },
+  syncDrag(p, m = this.markers.get(p.id)) {
+    if (!m) return;
+    const on = this.isUnlocked(p) && !!Settings.v.allowDrag;
+    m.options.draggable = on; // used when the marker is (re)added to the map
+    if (m.dragging) on ? m.dragging.enable() : m.dragging.disable();
+  },
+  setUnlocked(id) {
+    const prev = this.unlockedId; this.unlockedId = id || null;
+    for (const pid of [prev, this.unlockedId]) { const p = pid && this.all.get(pid); if (p) this.render(p); }
+  },
+  setDraggable() { for (const p of this.all.values()) this.syncDrag(p); },
   /** Show the given point types (array). Highlight: "All" when everything is shown, else the shown types. */
   applyFilter(vis, silent) {
     vis = (Array.isArray(vis) ? vis : TYPE_ORDER).filter(t => TYPES[t]);
@@ -2979,6 +3004,7 @@ const Points = {
   },
   onDragEnd(id, m) {
     const p = this.all.get(id); if (!p) return;
+    if (!this.isUnlocked(p)) { m.setLatLng([p.lat, p.lon]); return; } // locked: never move
     const ll = m.getLatLng();
     this.move(p, ll.lat, ll.lng, 'dragged').catch(e => UI.toast(errMsg(e), { type: 'error' }));
   },
@@ -3102,6 +3128,7 @@ const Panel = {
     const prev = this.id;
     this.saveNote.flush();
     this.id = id;
+    if (prev !== id) Points.setUnlocked(null); // a point opened in the panel always starts locked
     if (prev && prev !== id) { const pp = Points.get(prev); if (pp) Points.render(pp); }
     const p = Points.get(id); if (!p) return this.close();
     Points.render(p);
@@ -3112,6 +3139,7 @@ const Panel = {
   close() {
     this.saveNote.flush();
     const prev = this.id; this.id = null;
+    Points.setUnlocked(null); // lock again
     $('#panel').hidden = true; $('#panel').innerHTML = ''; document.body.classList.remove('panel-open');
     if (prev) { const p = Points.get(prev); if (p) Points.render(p); }
   },
@@ -3136,7 +3164,13 @@ const Panel = {
       h('h2', {}, p.code),
       h('button', { class: 'btn', 'aria-label': 'Close panel', onclick: () => this.close() }, '✕ Close'));
     const body = h('div', { class: 'pn-body' });
-    el.append(head, body);
+    const unl = Points.isUnlocked(p);
+    const lock = h('button', { class: 'pn-lock' + (unl ? ' open' : ''), 'aria-pressed': unl ? 'true' : 'false',
+      onclick: () => { Points.setUnlocked(unl ? null : p.id); this.render(); if (!unl) UI.toast(`${p.code} unlocked: ${Settings.v.allowDrag ? 'drag the marker or ' : ''}type new coordinates below. It locks again when you close this panel.`, { timeout: 4500 }); } },
+      h('span', { class: 'pn-lock-ic' }, unl ? '🔓' : '🔒'),
+      h('span', {}, h('b', {}, unl ? 'Position unlocked' : 'Position locked'), h('br'),
+        h('small', {}, unl ? 'Tap to lock. Locks again when the panel closes.' : 'Tap to unlock before moving this point.')));
+    el.append(head, lock, body);
 
     /* --- number / color / note --- */
     const codeIn = h('input', { type: 'text', class: 'mono', value: p.code, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'characters' });
@@ -3201,7 +3235,8 @@ const Panel = {
     const bIn = h('input', { type: 'text', class: 'mono', value: vals[1], inputmode: crs.geographic ? 'text' : 'decimal', autocomplete: 'off' });
     const cErr = h('small', { class: 'err' });
     aIn.addEventListener('paste', () => setTimeout(() => { const sp = CRS.splitPair(aIn.value); if (sp) { aIn.value = sp[0]; bIn.value = sp[1]; } }, 0));
-    const moveBtn = h('button', { class: 'btn', onclick: async () => {
+    const moveBtn = h('button', { class: 'btn', disabled: unl ? null : true, title: unl ? '' : 'Unlock the position first (top of the panel)', onclick: async () => {
+      if (!Points.isUnlocked(p)) return UI.toast('Unlock the position first (top of the panel).', { type: 'warn' });
       try {
         let r = CRS.parseInput(aIn.value, bIn.value, crs);
         if (CRS.looksSwapped(r.x, r.y, crs) && await UI.confirm(`E=${r.x.toFixed(3)} looks like a Northing. Swap E and N?`, { title: 'Swapped axes?', ok: 'Swap', cancel: 'Keep as typed' })) r = CRS.parseInput(bIn.value, aIn.value, crs);
@@ -3211,7 +3246,7 @@ const Panel = {
         await Points.move(p, r.lat, r.lon, 'typed');
         MapUI.map.panTo([p.lat, p.lon]);
       } catch (e) { cErr.textContent = errMsg(e); }
-    } }, 'Move point to these coordinates');
+    } }, unl ? 'Move point to these coordinates' : '🔒 Move point (unlock first)');
     const crsNote = crs.note ? h('div', { class: 'note-box ' + (crs.family === 'ed50' ? 'warn' : '') }, crs.note) : null;
     const st = Points.photoStatus(p);
     body.append(h('section', { class: 'pn-sec' },
@@ -4605,6 +4640,121 @@ const Sheets = {
     return L0.join('\r\n');
   },
 
+  /* ---- placement file: the exact placement (+ optionally the PDF) to restore a sheet after deletion or on another device ---- */
+  async sha256(blob) {
+    try { const d = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+    catch (_) { return null; }
+  },
+  async placementJson(it, withPdf) {
+    const r = it.rec, crs = this.crsOf(r), e = (() => { try { return this.evaluate(it); } catch (_) { return null; } })();
+    const o = {
+      format: 'field-recon-sketch/pdf-placement', format_version: 1, generator: creditLine(), app: APP.name, app_version: APP.version, exported: new Date().toISOString(),
+      name: r.name,
+      pdf: { file_name: r.fileName || null, size: r.pdfBlob ? r.pdfBlob.size : null, sha256: r.pdfBlob ? await this.sha256(r.pdfBlob) : null, page: r.page, page_count: r.pageCount || null, page_size_pt: [r.pageW || null, r.pageH || null] },
+      render: { long_edge_px: r.edge || null, width_px: r.w, height_px: r.h },
+      placement: {
+        note: 'corners_wgs84 = the page corners upper-left, upper-right, lower-right, lower-left as [lat, lon] (WGS84); they define the placement and do not depend on the render size. ' +
+          'geotransform (GDAL order: X = g0 + col*g1 + row*g2, Y = g3 + col*g4 + row*g5; pixel corners) maps the rendered image (width_px x height_px) to metres in crs. ' +
+          'control_points: pdf_fx / pdf_fy = position on the page as a fraction of width / height from the upper-left corner.',
+        corners_wgs84: r.corners,
+        crs: { id: crs.id, epsg: crs.epsg || null, name: crs.name, proj4: crs.def },
+        geotransform: r.gt,
+        fit: { use_control_points: r.useCps !== false, mode: r.fitMode || 'similarity', used: e ? e.used : 'manual', rmse_m: e && e.redundant ? +e.rmse.toFixed(4) : null },
+        control_points: (r.cps || []).map((c, i) => ({ id: c.id, pdf_fx: c.fx, pdf_fy: c.fy, lat: c.lat, lon: c.lon, source: c.src || null,
+          E: e ? +e.P[i].X.toFixed(4) : null, N: e ? +e.P[i].Y.toFixed(4) : null, residual_m: e ? +e.res[i].r.toFixed(4) : null }))
+      },
+      display: { opacity: r.opacity == null ? 0.7 : r.opacity, white_transparent: !!r.multiply }
+    };
+    if (withPdf && r.pdfBlob) o.pdf_base64 = await blobToBase64(r.pdfBlob);
+    return o;
+  },
+  exportPlacement(it) {
+    const r = it.rec, big = r.pdfBlob && r.pdfBlob.size > 25 * 1048576;
+    const cb = h('input', { type: 'checkbox' }); cb.checked = !!r.pdfBlob && !big; if (!r.pdfBlob) cb.disabled = true;
+    const name = safeName(r.name, 'sheet') + '_placement.json';
+    UI.modal({ title: 'Save placement file', body: h('div', {},
+      h('p', {}, `Saves where "${r.name}" sits on the map: corners (WGS84), control points, fit, opacity. Import it with `, h('b', {}, 'PDF → Import placement...'), ' to get the sheet back exactly - also on another device.'),
+      h('label', { class: 'check' }, cb, `Include the PDF itself (${r.pdfBlob ? fmtBytes(r.pdfBlob.size) : 'not stored'}) - one file is enough to restore it`),
+      big ? h('div', { class: 'note-box warn' }, 'The PDF is large; without it you will be asked for the PDF file when importing (it is checked by checksum).') : null,
+      h('p', { class: 'hint' }, 'File: ' + name)),
+    buttons: [{ label: 'Cancel' }, { label: 'Save file', cls: 'primary', onClick: async () => {
+      const o = await this.placementJson(it, cb.checked);
+      downloadBlob(new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), name);
+      UI.toast('Placement file saved: ' + name, { type: 'ok' });
+    } }] });
+  },
+  pickPlacement() {
+    const inp = h('input', { type: 'file', accept: '.json,application/json' });
+    inp.addEventListener('change', () => { const f = inp.files[0]; if (f) this.importPlacement(f).catch(e => UI.toast(errMsg(e), { type: 'error', timeout: 9000 })); });
+    inp.click();
+  },
+  /** Ask for the PDF named in a placement file (when it is not embedded). */
+  askPdf(d) {
+    return new Promise(res => {
+      const inp = h('input', { type: 'file', accept: 'application/pdf,.pdf' }), er = h('small', { class: 'err' });
+      UI.modal({ title: 'Choose the PDF', onClose: v => res(v || null), body: h('div', {},
+        h('p', {}, 'This placement file does not contain the PDF. Choose the same PDF file:'),
+        h('div', { class: 'note-box' }, h('b', {}, d.pdf && d.pdf.file_name || '?'), d.pdf && d.pdf.size ? ` (${fmtBytes(d.pdf.size)})` : '', d.pdf && d.pdf.page ? `, page ${d.pdf.page}` : ''),
+        h('label', { class: 'fld' }, h('span', {}, 'PDF file'), inp), er),
+      buttons: [{ label: 'Cancel', value: null }, { label: 'Place it', cls: 'primary', onClick: ctx => { const f = inp.files[0]; if (!f) { er.textContent = 'Choose the PDF file.'; return false; } ctx.close(f); return false; } }] });
+    });
+  },
+  async importPlacement(file) {
+    let d;
+    try { d = JSON.parse(await file.text()); } catch (e) { throw new Error('Not a valid placement file (JSON could not be read).'); }
+    const P = d && d.placement, C = P && P.corners_wgs84;
+    if (!d || d.format !== 'field-recon-sketch/pdf-placement' || !Array.isArray(C) || C.length !== 4 || C.some(c => !Array.isArray(c) || !isFinite(c[0]) || !isFinite(c[1])))
+      throw new Error('This is not a PDF placement file of ' + APP.name + '.');
+    const pdf = d.pdf_base64 ? base64ToBlob(d.pdf_base64, 'application/pdf') : await this.askPdf(d);
+    if (!pdf) return;
+    if (d.pdf && d.pdf.sha256) {
+      const s2 = await this.sha256(pdf);
+      if (s2 && s2 !== d.pdf.sha256 && !(await UI.confirm(`This is <b>not the same PDF file</b> that was placed (checksum differs${d.pdf.file_name ? '; expected ' + esc(d.pdf.file_name) : ''}). If it is a revised drawing the placement may not fit.<br><br>Place it anyway?`, { title: 'Different PDF', ok: 'Place anyway' }))) return;
+    }
+    // CRS of the stored geotransform: same as before if this device knows it, else added from its proj4 definition
+    const pc = P.crs || {}, lat0 = (C[0][0] + C[2][0]) / 2, lon0 = (C[0][1] + C[2][1]) / 2;
+    let crs = pc.id ? CRS.get(pc.id) : null, added = null;
+    if (crs && pc.proj4 && crs.def !== pc.proj4) crs = null;
+    if (!crs && pc.proj4) {
+      crs = CRS.all().find(c => c.def === pc.proj4) || null;
+      if (!crs) {
+        const v = CRS.validate(pc.proj4, lat0, lon0);
+        if (v.ok && !v.geographic) { crs = added = { id: 'CUSTOM:' + uid(), epsg: pc.epsg || '', name: (pc.name || 'CRS') + ' (from placement file)', group: 'Custom', family: 'custom', zone: '', geographic: false, def: pc.proj4 }; CRS.custom.push(crs); await CRS.saveCustom(); }
+      }
+    }
+    if (!crs || crs.geographic) crs = SheetGeo.metricCrs(lat0, lon0);
+    const busy = UI.toast('Placing the PDF...', { timeout: 120000 });
+    let doc = null;
+    try {
+      doc = await PdfLib.open(pdf);
+      const page = (d.pdf && d.pdf.page) || 1;
+      if (page > doc.numPages) throw new Error(`The PDF has ${doc.numPages} page(s); the placement is for page ${page}.`);
+      const out = await PdfLib.render(doc, page, (d.render && d.render.long_edge_px) || 6000);
+      const ps = d.pdf && d.pdf.page_size_pt, sizeDiff = ps && ps[0] && (Math.abs(ps[0] - out.pageW) > 0.5 || Math.abs(ps[1] - out.pageH) > 0.5);
+      let name = d.name || (d.pdf && d.pdf.file_name) || file.name.replace(/\.json$/i, '');
+      if ([...this.items.values()].some(it => it.rec.name === name)) name += ' (imported)';
+      const now = new Date().toISOString(), fit = P.fit || {};
+      const rec = { id: uid(), kind: 'pdf', name, fileName: (d.pdf && d.pdf.file_name) || 'site_plan.pdf', pdfBlob: new Blob([pdf], { type: 'application/pdf' }), page, pageCount: doc.numPages,
+        edge: (d.render && d.render.long_edge_px) || 6000, w: out.w, h: out.h, pageW: out.pageW, pageH: out.pageH, blob: out.blob, mime: 'image/png',
+        crsId: crs.id, gt: SheetGeo.gtFromCorners(C, out.w, out.h, crs), corners: C.map(c => [+c[0], +c[1]]),
+        cps: (P.control_points || []).filter(c => isFinite(c.pdf_fx) && isFinite(c.lat)).map((c, i) => ({ id: c.id || i + 1, fx: +c.pdf_fx, fy: +c.pdf_fy, lat: +c.lat, lon: +c.lon, src: c.source || 'map' })),
+        fitMode: fit.mode === 'affine' ? 'affine' : 'similarity', useCps: fit.use_control_points !== false,
+        opacity: d.display && isFinite(d.display.opacity) ? clamp(+d.display.opacity, 0, 1) : 0.7, visible: true, multiply: !!(d.display && d.display.white_transparent),
+        locked: true, created: now, updated: now, importedFrom: file.name };
+      const it = await this.add(rec);
+      await DB.put('overlays', rec);
+      // how exactly did it come back? (corners after re-fitting vs. the file)
+      const back = SheetGeo.corners(rec.gt, rec.w, rec.h, crs);
+      const dev = Math.max(...back.map((b, i) => distM(b[0], b[1], C[i][0], C[i][1])));
+      busy();
+      MapUI.map.fitBounds(it.bounds, { padding: [40, 40] });
+      UI.toast(`"${name}" placed from the file` + (dev < 0.001 ? ' exactly (corners within 1 mm).' : ` - corners differ by up to ${dev.toFixed(3)} m from the file.`) +
+        (added ? ` Coordinate system "${added.name}" was added.` : '') + (sizeDiff ? ' Warning: the PDF page size differs from the placed one.' : '') + (out.notes.length ? ' ' + out.notes.join(' ') : ''),
+        { type: dev < 0.01 && !sizeDiff ? 'ok' : 'warn', timeout: 9000 });
+      return it;
+    } catch (e) { busy(); throw e; }
+    finally { PdfLib.close(doc); }
+  },
   /* ---- layer control: opacity sliders under the overlay list ---- */
   patchControl(ctl) {
     const up = ctl._update, ex = ctl.expand;
@@ -4650,6 +4800,7 @@ const Sheets = {
             h('button', { class: 'btn small', onclick: () => { m.close(); MapUI.map.fitBounds(it.bounds, { padding: [30, 30] }); } }, 'Zoom'),
             h('button', { class: 'btn small', onclick: () => this.rename(it, renderList) }, 'Rename'),
             h('button', { class: 'btn small', onclick: () => this.resolutionDialog(it, renderList) }, 'Resolution'),
+            h('button', { class: 'btn small', title: 'Save the exact placement (+ PDF) to a file', onclick: () => this.exportPlacement(it) }, 'Placement file'),
             h('button', { class: 'btn small danger', onclick: async () => { if (await UI.confirm(`Remove "${esc(r.name)}" (image, PDF and control points) from this device?`, { danger: true, ok: 'Remove' })) { await this.remove(id); renderList(); } } }, 'Remove'))));
       }
     };
@@ -4666,6 +4817,7 @@ const Sheets = {
       <div id="pdPrev" class="sheet-prev" hidden></div>
       <label class="fld"><span>Name</span><input type="text" id="pdName" placeholder="e.g. Site plan 2025"></label>
       <small class="err" id="pdErr"></small>
+      <div class="hint">Have a placement file (.json) saved earlier, e.g. from another device? Use <b>Import placement...</b> below - the sheet comes back exactly where it was.</div>
       <div class="note-box">The page is rendered on this device (no upload) and stored with the PDF in the app storage, so it works offline. It opens in the middle of the current map view, filling most of the screen; then move, scale and rotate it by hand or with control points. Max ${(PDF_MAX_PX / 1e6).toFixed(1)} MP per page (tablet image limit) - larger settings are reduced automatically.</div>`;
     body.append(list, form);
     let doc = null, file = null;
@@ -4692,6 +4844,7 @@ const Sheets = {
     pageSel.addEventListener('change', preview);
     const m = UI.modal({ title: 'PDF site plans', wide: true, body, onClose: () => PdfLib.close(doc),
       buttons: [
+        { label: 'Import placement...', cls: 'ghost', onClick: () => { m.close(); this.pickPlacement(); } },
         { label: 'Export control points (CSV)', cls: 'ghost', onClick: () => { if (!this.hasCps()) { UI.toast('No control points yet.', { type: 'warn' }); return false; } downloadBlob(new Blob([this.cpCsv()], { type: 'text/csv' }), Exporter.base() + '_pdf_control_points.csv'); return false; } },
         { label: 'Close' },
         { label: 'Open on map', cls: 'primary', onClick: async () => {
@@ -4792,7 +4945,10 @@ const SheetEdit = {
     this.ui.bar.remove(); this.ui.box.remove(); this.ui = null;
     $('#fab').hidden = false;
     this.it = null;
-    if (!quiet) { Sheets.saveNow(it).catch(() => { }); Sheets.renderCtl(); }
+    if (!quiet) {
+      if (!it.rec.locked) { it.rec.locked = true; UI.toast(`"${it.rec.name}" locked. Unlock it in Adjust to move it again.`, { timeout: 3500 }); }
+      Sheets.saveNow(it).catch(() => { }); Sheets.renderCtl();
+    }
   },
 
   /* ---- state changes ---- */
@@ -4983,7 +5139,8 @@ const SheetEdit = {
       ui.sum, ui.cpList,
       h('div', { class: 'row', style: 'margin-top:6px' },
         h('button', { class: 'btn primary', disabled: r.locked || null, onclick: () => this.startCp() }, '+ Add control point'),
-        h('button', { class: 'btn ghost', disabled: !n || null, onclick: () => downloadBlob(new Blob([Sheets.cpCsv()], { type: 'text/csv' }), Exporter.base() + '_pdf_control_points.csv') }, 'Export CSV')));
+        h('button', { class: 'btn ghost', disabled: !n || null, onclick: () => downloadBlob(new Blob([Sheets.cpCsv()], { type: 'text/csv' }), Exporter.base() + '_pdf_control_points.csv') }, 'Export CSV'),
+        h('button', { class: 'btn ghost', title: 'Save the exact placement (+ PDF) to restore it later or on another device', onclick: () => Sheets.exportPlacement(this.it) }, 'Save placement file')));
     const head = h('button', { class: 'sx-head', onclick: () => { this.collapsed = !this.collapsed; ui.box.classList.toggle('collapsed', this.collapsed); head.lastChild.textContent = this.collapsed ? '▴' : '▾'; } },
       h('span', {}, 'Sheet tools'), h('span', {}, this.collapsed ? '▴' : '▾'));
     ui.box.replaceChildren(head, h('div', { class: 'sx-body' }, sView, sPlace, sCp));
@@ -5596,7 +5753,7 @@ const SettingsUI = {
         ${TYPE_ORDER.map(t => `<label class="fld"><span>${esc(TYPES[t].label)} number prefix</span><input type="text" data-pre="${t}" value="${esc(Points.prefix(t))}"></label>`).join('')}
       </div>
       <div class="hint">Auto-numbering continues from the highest existing number with that prefix (e.g. tGCP01, MH01, GCP01, P01).</div>
-      <label class="check"><input type="checkbox" id="stDrag" ${v.allowDrag ? 'checked' : ''}> Allow dragging markers (moves can be undone)</label>
+      <label class="check"><input type="checkbox" id="stDrag" ${v.allowDrag ? 'checked' : ''}> Allow dragging an unlocked point on the map (points are locked; unlock one in its panel - moves can be undone)</label>
 
       <h3>Photos</h3>
       <div class="grid2">
@@ -5666,7 +5823,7 @@ const SettingsUI = {
     $('#stGpsStart', body).addEventListener('change', e => Settings.set('gpsCenterOnStart', e.target.checked));
     $('#stAvg', body).addEventListener('change', e => { const n = clamp(Math.round(Number(e.target.value) || 20), AVG.MIN_S, AVG.MAX_S); e.target.value = n; Settings.set('avgSeconds', n); });
     $$('[data-pre]', body).forEach(inp => inp.addEventListener('change', e => { const t = TYPES[inp.dataset.pre]; const val = e.target.value.trim() || t.defPrefix; e.target.value = val; Settings.set(t.prefixKey, val); }));
-    $('#stDrag', body).addEventListener('change', e => { Settings.set('allowDrag', e.target.checked); Points.setDraggable(e.target.checked); });
+    $('#stDrag', body).addEventListener('change', e => { Settings.set('allowDrag', e.target.checked); Points.setDraggable(); });
     $('#stEdge', body).addEventListener('change', e => Settings.set('photoMaxEdge', Number(e.target.value)));
     $('#stQ', body).addEventListener('change', e => Settings.set('photoQuality', Number(e.target.value)));
     $('#stExif', body).addEventListener('change', e => Settings.set('exifSource', e.target.value));
