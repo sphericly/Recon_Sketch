@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Batuhan Alkaya">
-<meta name="description" content="Offline-first field reconnaissance sketch for GCPs and manholes.">
+<meta name="description" content="Offline-first field reconnaissance sketch for control points and manholes.">
 <meta name="theme-color" content="#1b5e20">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -771,6 +771,12 @@ button.badge { min-height: calc(40px * var(--k)); font-size: calc(14px * var(--k
 .seg button:last-child { border-right: 0; }
 .seg button.on { background: var(--accent); color: var(--accent-fg); }
 .seg .short { display: none; }
+#btnPhotoCount { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+#btnPhotoCount svg { width: 20px; height: 20px; flex: none; }
+#btnPhotoCount:not(.on) span { text-decoration: line-through; }
+#filterSeg button { min-width: calc(44px * var(--k)); }
+#sizeSeg button { min-width: calc(48px * var(--k)); font-size: calc(22px * var(--k)); line-height: 1; }
+#sizeSeg button:disabled { opacity: .35; }
 
 /* ---------- Map overlays ---------- */
 #toolbar {
@@ -939,18 +945,19 @@ body.panel-open #minimapBox { display: none; }
 
 /* ---------- Markers ---------- */
 .mk-wrap { background: transparent; border: 0; }
-.mk { position: relative; width: 28px; height: 28px; }
-.mk svg { width: 28px; height: 28px; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1px #000); display: block; }
+.mk { position: relative; width: var(--mk, 28px); height: var(--mk, 28px); } /* --mk: set by ViewPrefs */
+.mk svg { width: 100%; height: 100%; filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1px #000); display: block; }
 .mk-lbl {
-  position: absolute; left: 30px; top: 1px; white-space: nowrap; background: rgba(255,255,255,.93); color: #000; border: 1.5px solid #000;
+  position: absolute; left: calc(100% + 2px); top: calc(50% - 13px); white-space: nowrap; background: rgba(255,255,255,.93); color: #000; border: 1.5px solid #000;
   border-radius: 6px; padding: 1px 6px; font-weight: 800; font-size: 13px; line-height: 18px; pointer-events: none;
 }
 .mk-lbl i { font-style: normal; font-size: 11px; margin-left: 4px; padding: 0 4px; border-radius: 4px; background: #ffe0b2; color: #6d2a00; }
 .mk-lbl i.ok { background: #c8e6c9; color: #0f3d12; }
 .mk-lbl i.opt { background: #e3f2fd; color: #0d2a4d; }
+#map.hide-photo-count .mk-lbl i { display: none; }
 .mk.sel svg { filter: drop-shadow(0 0 3px #ffeb3b) drop-shadow(0 0 3px #ffeb3b) drop-shadow(0 0 1px #000); }
 .mk.sel .mk-lbl { background: #fff59d; }
-.mk.unl::before { content: ""; position: absolute; left: -9px; top: -9px; width: 46px; height: 46px; border-radius: 50%; border: 3px dashed #ff6f00; background: rgba(255,111,0,.15); pointer-events: none; }
+.mk.unl::before { content: ""; position: absolute; left: -9px; top: -9px; width: calc(100% + 18px); height: calc(100% + 18px); border-radius: 50%; border: 3px dashed #ff6f00; background: rgba(255,111,0,.15); pointer-events: none; }
 .pn-lock { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 8px 14px; min-height: 58px; border: 0; border-bottom: 2px solid var(--line);
   background: #e8f5e9; color: #0f3d12; flex: none; font-size: 15px; }
 .pn-lock small { font-size: 12.5px; opacity: .85; }
@@ -1104,6 +1111,17 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
   .seg button { padding: calc(4px * var(--k)) calc(10px * var(--k)); }
   .seg .long { display: none; } .seg .short { display: inline; }
 }
+@media (max-width: 960px) { /* keep the top bar on one screen next to the view controls */
+  #topbar { gap: 4px; }
+  .brand { display: none; }
+  #btnPhotoCount span, #btnExport .lbl { display: none; }
+  #btnExport { padding: calc(8px * var(--k)) calc(12px * var(--k)); }
+  #sizeSeg button { min-width: calc(38px * var(--k)); padding-left: 4px; padding-right: 4px; }
+}
+@media (max-width: 800px) {
+  #topbar .badge { padding-left: 6px; padding-right: 6px; font-size: 12.5px; }
+  #filterSeg button { padding-left: 6px; padding-right: 6px; }
+}
 @media (max-width: 900px) {
   #minimapBox { right: max(14px, var(--safe-r)); bottom: calc(118px + var(--safe-b)); }
   #readout { max-width: calc(100% - 110px); }
@@ -1176,7 +1194,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <span id="saveBadge" class="badge ok" title="All changes are saved on this device">Saved &#10003;</span>
     </div>
     <div class="seg" id="filterSeg" role="group" aria-label="Show points">
-      <button data-f="all" class="on">All</button><button data-f="tgcp" title="Temporary GCPs">tGCP</button><button data-f="manhole" title="Manholes"><span class="long">Manholes</span><span class="short">MH</span></button><button data-f="gcp" title="Ground Control Points">GCP</button><button data-f="other" title="Other points"><span class="long">Other</span><span class="short">Oth</span></button>
+      <button data-f="all" class="on">All</button><button data-f="tgcp" title="mC points">mC</button><button data-f="manhole" title="Manholes"><span class="long">Manholes</span><span class="short">MH</span></button><button data-f="gcp" title="C points">C</button><button data-f="other" title="Other points"><span class="long">Other</span><span class="short">Oth</span></button>
+    </div>
+    <div class="seg" id="nameSeg" role="group" aria-label="Point names">
+      <button id="btnPointName" type="button" class="on" aria-pressed="true" title="Hide point names on the map" style="display:inline-flex;align-items:center;justify-content:center;gap:5px">
+        <svg viewBox="0 0 24 24" aria-hidden="true" style="width:20px;height:20px;flex:none"><path d="M3.5 12V4.5H11L20.5 14 13 21.5 3.5 12Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="8" cy="8.5" r="1.6" fill="currentColor"/></svg><span id="lblPointName">Abc</span></button>
+    </div>
+    <div class="seg" id="photoSeg" role="group" aria-label="Photo counters">
+      <button id="btnPhotoCount" type="button" class="on" aria-pressed="true" title="Hide photo counters on the map">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3.2L9 4.5h6L16.8 7H20a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 7Z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="13.2" r="3.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>0/2</span></button>
+    </div>
+    <div class="seg" id="sizeSeg" role="group" aria-label="Point symbol size">
+      <button id="btnSymDown" type="button" title="Smaller point symbols" aria-label="Smaller point symbols">&minus;</button>
+      <button id="btnSymUp" type="button" title="Larger point symbols" aria-label="Larger point symbols">+</button>
     </div>
     <div class="spacer"></div>
     <button id="btnExport" class="btn primary">
@@ -1348,7 +1378,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.6.0' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.7.2' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -1364,9 +1394,9 @@ const COLORS = { red: '#d32f2f', blue: '#1565c0', green: '#2e7d32' };
  * "gcp" is now the permanent GCP. Old data/backups are migrated automatically.
  */
 const TYPES = {
-  tgcp: { label: 'tGCP', long: 'Temporary GCP', roles: ['close', 'wide'], required: ['close', 'wide'], prefixKey: 'tgcpPrefix', defPrefix: 'tGCP', colorKey: 'colorTgcp', defColor: 'red', badge: '#6a1b9a', hint: 'close-up + wide (required)' },
+  tgcp: { label: 'mC', long: 'Temporary GCP', roles: ['close', 'wide'], required: ['close', 'wide'], prefixKey: 'tgcpPrefix', defPrefix: 'mC', colorKey: 'colorTgcp', defColor: 'red', badge: '#6a1b9a', hint: 'close-up + wide (required)' },
   manhole: { label: 'Manhole', long: 'Manhole cover', roles: ['north', 'wide'], required: ['north'], prefixKey: 'mhPrefix', defPrefix: 'MH', colorKey: 'colorManhole', defColor: 'blue', badge: '#37474f', hint: 'birds eye facing North (required) + wide angle' },
-  gcp: { label: 'GCP', long: 'Ground Control Point', roles: ['close', 'wide'], required: ['close', 'wide'], prefixKey: 'gcpPrefix', defPrefix: 'GCP', colorKey: 'colorGcp', defColor: 'green', badge: '#00695c', hint: 'close-up + wide (required)' },
+  gcp: { label: 'C', long: 'Ground Control Point', roles: ['close', 'wide'], required: ['close', 'wide'], prefixKey: 'gcpPrefix', defPrefix: 'C', colorKey: 'colorGcp', defColor: 'green', badge: '#00695c', hint: 'close-up + wide (required)' },
   other: { label: 'Other', long: 'Other point', roles: ['close', 'wide'], required: [], prefixKey: 'otherPrefix', defPrefix: 'P', colorKey: 'colorOther', defColor: 'blue', badge: '#5d4037', hint: 'photos optional' }
 };
 const TYPE_ORDER = ['tgcp', 'manhole', 'gcp', 'other'];
@@ -1462,6 +1492,71 @@ function safeName(str, fallback = 'unnamed') {
   const s = toAscii(str).trim().replace(/\s+/g, '_').replace(/[^A-Za-z0-9_-]/g, '')
     .replace(/_+/g, '_').replace(/^[_-]+|[_-]+$/g, '');
   return s || fallback;
+}
+
+/* ---- Point naming standard ----------------------------------------------
+   GCP## -> C##, tGCP## -> mC## (number zero-padded to two digits). A suffix
+   such as "_2" is kept. Names without a number, and other prefixes, are left
+   as they are. */
+const CODE_RULES = [
+  { re: /^tGCP[\s_-]*(\d+)(.*)$/i, pre: 'mC' },
+  { re: /^GCP[\s_-]*(\d+)(.*)$/i, pre: 'C' },
+  { re: /^mC[\s_-]*(\d+)$/i, pre: 'mC' },
+  { re: /^C[\s_-]*(\d+)$/i, pre: 'C' }
+];
+function stdCode(code) {
+  const c = String(code == null ? '' : code).trim();
+  for (const r of CODE_RULES) {
+    const m = r.re.exec(c);
+    if (m) return r.pre + m[1].replace(/^0+(?=\d)/, '').padStart(2, '0') + (m[2] || '');
+  }
+  return c;
+}
+/** Old default prefixes -> new ones (custom prefixes are not touched). */
+function stdPrefix(pre) {
+  const c = String(pre == null ? '' : pre).trim();
+  return /^tGCP[\s_-]*$/i.test(c) ? 'mC' : /^GCP[\s_-]*$/i.test(c) ? 'C' : c;
+}
+/**
+ * Which points must be renamed to follow the standard: [{p, from, to, clash}].
+ * Names stay unique: if two points map to the same name (e.g. GCP1 and GCP01)
+ * the later one gets the next free number (clash: true).
+ */
+function planRenames(points) {
+  const key = c => safeName(c).toLowerCase();
+  const todo = points.filter(p => p.code != null && stdCode(p.code) !== String(p.code));
+  const taken = new Set(points.filter(p => !todo.includes(p)).map(p => key(p.code)));
+  const allKeys = new Set([...taken, ...todo.map(p => key(stdCode(p.code)))]);
+  // a name already written with two digits claims its number first, then the oldest point
+  const rank = p => /^t?GCP[\s_-]?\d{2}(?!\d)/i.test(String(p.code).trim()) ? 0 : 1;
+  todo.sort((a, b) => rank(a) - rank(b) || String(a.created || '').localeCompare(String(b.created || '')) || String(a.code).localeCompare(String(b.code), 'en', { numeric: true }));
+  const out = [], clashes = [];
+  for (const p of todo) {
+    const to = stdCode(p.code);
+    if (taken.has(key(to))) { clashes.push({ p, to }); continue; }
+    taken.add(key(to)); out.push({ p, from: p.code, to, clash: false });
+  }
+  for (const { p, to: wanted } of clashes) {
+    const m = /^(mC|C)(\d+)(.*)$/.exec(wanted);
+    let to = wanted;
+    if (m) {
+      const re = new RegExp('^' + m[1].toLowerCase() + '(\\d+)');
+      let n = Math.max(0, ...[...allKeys].map(k => { const x = re.exec(k); return x ? +x[1] : 0; }));
+      do { to = m[1] + pad(++n) + m[3]; } while (taken.has(key(to)));
+    } else { let k = 2; while (taken.has(key(to))) to = wanted + '_' + k++; }
+    taken.add(key(to)); allKeys.add(key(to)); out.push({ p, from: p.code, to, clash: true });
+  }
+  return out;
+}
+/** PDF control points remember the point they were taken from ("point:CODE"). Returns true if changed. */
+function renameCpSources(cps, map) {
+  let changed = false;
+  for (const c of (cps || [])) for (const k of ['src', 'source']) {
+    if (!String(c[k] || '').startsWith('point:')) continue;
+    const old = c[k].slice(6), to = map && map.has(old) ? map.get(old) : stdCode(old);
+    if (to !== old) { c[k] = 'point:' + to; changed = true; }
+  }
+  return changed;
 }
 
 /* ---- Blob helpers ---- */
@@ -1674,7 +1769,7 @@ const DEFAULTS = {
   projectName: 'Hotel_Survey',
   crsId: 'EPSG:4326', geoFormat: 'dd',
   accThreshold: 20, gpsCenterOnStart: true, avgSeconds: 20,
-  tgcpPrefix: 'tGCP', mhPrefix: 'MH', gcpPrefix: 'GCP', otherPrefix: 'P', lastType: 'tgcp',
+  tgcpPrefix: 'mC', mhPrefix: 'MH', gcpPrefix: 'C', otherPrefix: 'P', lastType: 'tgcp',
   colorTgcp: 'red', colorManhole: 'blue', colorGcp: 'green', colorOther: 'blue',
   allowDrag: true,
   photoMaxEdge: 4000, photoQuality: 0.92, exifSource: 'point', declination: 0,
@@ -1688,8 +1783,11 @@ const Settings = {
     const s = await DB.getKV('settings', null);
     if (s && typeof s === 'object') { if (!s.schema || s.schema < 2) this.migrateV1(s); Object.assign(this.v, s); }
     this.v.schema = SCHEMA;
+    this.stdPrefixes();
     if (this.v.baseLayer === 'sat') this.v.baseLayer = 'esri'; // v1.0/1.1 key
   },
+  /** Saved prefixes "tGCP" / "GCP" follow the naming standard (mC / C). */
+  stdPrefixes() { for (const t of Object.values(TYPES)) if (this.v[t.prefixKey] != null) this.v[t.prefixKey] = stdPrefix(this.v[t.prefixKey]); },
   /** v1 -> v2: the old "GCP" type became "tGCP"; its prefix/color/filter move along. */
   migrateV1(s) {
     if (!s) return s;
@@ -2837,6 +2935,53 @@ const SYM = {
 };
 const SYM_ANCHOR = { tgcp: [14, 17.5], manhole: [14, 14], gcp: [14, 14], other: [14, 14] };
 
+/** Marker display preferences of this device (top bar), kept in localStorage. */
+const ViewPrefs = {
+  KEY: 'recon-view-prefs',
+  SIZES: [0.36, 0.48, 0.6, 0.75, 0.9, 1, 1.2, 1.4, 1.7, 2], // symbol scale steps (2 extra smaller steps below 0.6), 1 = 28 px
+  photoCounts: true, pointNames: true, size: 1,
+  load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(this.KEY));
+      if (s && typeof s.photoCounts === 'boolean') this.photoCounts = s.photoCounts;
+      if (s && typeof s.pointNames === 'boolean') this.pointNames = s.pointNames;
+      if (s && this.SIZES.includes(s.size)) this.size = s.size;
+    } catch (_) { } // storage blocked or damaged value: keep the defaults
+  },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify({ photoCounts: this.photoCounts, pointNames: this.pointNames, size: this.size })); } catch (_) { } },
+  clear() { try { localStorage.removeItem(this.KEY); } catch (_) { } },
+  px() { return +(28 * this.size).toFixed(2); },
+  syncCompact() {
+    const sp = $('#lblPointName');
+    if (sp) sp.style.display = (window.matchMedia && matchMedia('(max-width: 960px)').matches) ? 'none' : '';
+  },
+  /** Reflect the preferences on the map and on the top-bar buttons. */
+  apply() {
+    const map = $('#map'), b = $('#btnPhotoCount'), bn = $('#btnPointName'), sn = $('#lblPointName'), i = this.SIZES.indexOf(this.size);
+    map.style.setProperty('--mk', this.px() + 'px');
+    map.classList.toggle('hide-photo-count', !this.photoCounts);
+    b.classList.toggle('on', this.photoCounts); b.setAttribute('aria-pressed', String(this.photoCounts));
+    b.title = (this.photoCounts ? 'Hide' : 'Show') + ' photo counters on the map';
+    if (bn) {
+      bn.classList.toggle('on', this.pointNames); bn.setAttribute('aria-pressed', String(this.pointNames));
+      bn.title = (this.pointNames ? 'Hide' : 'Show') + ' point names on the map';
+    }
+    if (sn) sn.style.textDecoration = this.pointNames ? '' : 'line-through';
+    this.syncCompact();
+    $('#btnSymDown').disabled = i <= 0; $('#btnSymUp').disabled = i >= this.SIZES.length - 1;
+  },
+  refreshMarkers() { if (typeof Points !== 'undefined' && Points.all) for (const p of Points.all.values()) Points.render(p); },
+  togglePhotoCounts() { this.photoCounts = !this.photoCounts; this.save(); this.apply(); this.refreshMarkers(); },
+  togglePointNames() { this.pointNames = !this.pointNames; this.save(); this.apply(); this.refreshMarkers(); },
+  /** dir: +1 larger, -1 smaller */
+  step(dir) {
+    const next = this.SIZES[clamp(this.SIZES.indexOf(this.size) + dir, 0, this.SIZES.length - 1)];
+    if (next === this.size) return;
+    this.size = next; this.save(); this.apply();
+    this.refreshMarkers(); // icon size + anchor + proportional label size
+  }
+};
+
 const Points = {
   all: new Map(), markers: new Map(), groups: null,
   init() {
@@ -2869,19 +3014,19 @@ const Points = {
   visible() { const vis = Settings.v.visibleTypes || TYPE_ORDER; return this.list().filter(p => vis.includes(p.type)); },
   prefix(type) { const t = TYPES[type]; return (Settings.v[t.prefixKey] || '').trim() || t.defPrefix; },
   defColor(type) { const t = TYPES[type]; return Settings.v[t.colorKey] || t.defColor; },
-  /** Next free code: GCP01, GCP02... / MH01... (keeps the widest number width used). */
+  /** Next free code: C01, C02... / mC01... / MH01... (keeps the widest number width used). */
   nextCode(type) {
     const pre = this.prefix(type);
     const re = new RegExp('^' + escRe(pre) + '[\\s_-]?(\\d+)$', 'i');
     let max = 0, width = 2;
     for (const p of this.all.values()) { const m = re.exec(String(p.code).trim()); if (m) { max = Math.max(max, +m[1]); width = Math.max(width, m[1].length); } }
     let n = max + 1, code;
-    do { code = pre + String(n).padStart(width, '0'); n++; } while (this.validateCode(code));
+    do { code = stdCode(pre + String(n).padStart(width, '0')); n++; } while (this.validateCode(code));
     return code;
   },
   /** Returns an error message or null. Codes must be unique, also after sanitizing for file names. */
   validateCode(code, excludeId) {
-    const c = String(code == null ? '' : code).trim();
+    const c = stdCode(code); // checked in the form it will be saved in
     if (!c) return 'Point number is required.';
     if (c.length > 40) return 'Point number is too long (max 40 characters).';
     if (!/[A-Za-z0-9]/.test(toAscii(c))) return 'Point number must contain at least one letter or digit.';
@@ -2902,11 +3047,17 @@ const Points = {
   },
   iconFor(p) {
     const col = COLORS[p.color] || COLORS.red, st = this.photoStatus(p);
+    const s = ViewPrefs.size, px = ViewPrefs.px(), anchor = SYM_ANCHOR[p.type].map(v => v * s);
+    const showName = ViewPrefs.pointNames, hasBadge = ViewPrefs.photoCounts && (!st.optional || st.have > 0);
+    const iStyle = `font-size:${(11 * s).toFixed(2)}px;margin-left:${(showName ? 4 * s : 0).toFixed(2)}px;padding:0 ${(4 * s).toFixed(2)}px;border-radius:${(4 * s).toFixed(2)}px`;
+    const badgeHtml = !hasBadge ? '' : (st.optional
+      ? `<i class="opt" style="${iStyle}" title="photos (optional)">${st.have} ph</i>`
+      : `<i class="${st.done ? 'ok' : ''}" style="${iStyle}" title="required photos">${st.have}/${st.need}</i>`);
+    const lblStyle = `left:calc(100% + ${(2 * s).toFixed(2)}px);top:50%;transform:translateY(-50%);font-size:${(13 * s).toFixed(2)}px;line-height:${(18 * s).toFixed(2)}px;padding:${(1 * s).toFixed(2)}px ${(6 * s).toFixed(2)}px;border-width:${Math.max(0.75, +(1.5 * s).toFixed(2))}px;border-radius:${(6 * s).toFixed(2)}px`;
+    const lblHtml = (showName || hasBadge) ? `<span class="mk-lbl" style="${lblStyle}">${showName ? esc(p.code) : ''}${badgeHtml}</span>` : '';
     return L.divIcon({
-      className: 'mk-wrap', iconSize: [28, 28], iconAnchor: SYM_ANCHOR[p.type],
-      html: `<div class="mk${Panel.id === p.id ? ' sel' : ''}${this.unlockedId === p.id ? ' unl' : ''}">${SYM[p.type](col)}<span class="mk-lbl">${esc(p.code)}${st.optional
-        ? (st.have ? `<i class="opt" title="photos (optional)">${st.have} ph</i>` : '')
-        : `<i class="${st.done ? 'ok' : ''}" title="required photos">${st.have}/${st.need}</i>`}</span></div>`
+      className: 'mk-wrap', iconSize: [px, px], iconAnchor: anchor,
+      html: `<div class="mk${Panel.id === p.id ? ' sel' : ''}${this.unlockedId === p.id ? ' unl' : ''}">${SYM[p.type](col)}${lblHtml}</div>`
     });
   },
   render(p) {
@@ -2983,7 +3134,7 @@ const Points = {
     if (!isFinite(o.lat) || !isFinite(o.lon) || Math.abs(o.lat) > 90) throw new Error('Invalid position.');
     const now = new Date().toISOString();
     const p = {
-      id: uid(), code: String(o.code).trim(), type: o.type, color: o.color || 'red', note: o.note || '',
+      id: uid(), code: stdCode(o.code), type: o.type, color: o.color || 'red', note: o.note || '',
       lat: o.lat, lon: normLon(o.lon), alt: o.alt == null ? null : o.alt, accuracy: o.accuracy == null ? null : +o.accuracy.toFixed(2),
       created: now, updated: now, position_source: o.source, photos: []
     };
@@ -3067,7 +3218,7 @@ const AddFlow = {
       const err = Points.validateCode(code.value);
       if (err) { errEl.textContent = err; code.focus(); return null; }
       errEl.textContent = '';
-      return { type, code: code.value.trim(), color, note: $('#afNote', body).value };
+      return { type, code: stdCode(code.value), color, note: $('#afNote', body).value };
     };
     let modal;
     const methods = $('#afMethods', body);
@@ -3176,7 +3327,7 @@ const Panel = {
     const codeIn = h('input', { type: 'text', class: 'mono', value: p.code, autocomplete: 'off', spellcheck: 'false', autocapitalize: 'characters' });
     const codeErr = h('small', { class: 'err' });
     const commitCode = async () => {
-      const v = codeIn.value.trim(); if (v === p.code) { codeErr.textContent = ''; return; }
+      const v = stdCode(codeIn.value); if (v === p.code) { codeIn.value = v; codeErr.textContent = ''; return; }
       const err = Points.validateCode(v, p.id);
       if (err) { codeErr.textContent = err + ' (not saved)'; return; }
       codeErr.textContent = ''; p.code = v; await Points.save(p); this.render();
@@ -3274,7 +3425,7 @@ const Panel = {
 
     /* --- Done (green, where the hand naturally goes) + Delete further below --- */
     const done = () => {
-      const v = codeIn.value.trim();
+      const v = stdCode(codeIn.value);
       if (v !== p.code) { const err = Points.validateCode(v, p.id); if (err) { codeErr.textContent = err + ' (not saved)'; codeIn.focus(); codeIn.scrollIntoView({ block: 'center' }); return; } }
       this.close(); UI.toast(`${v || p.code} saved \u2714`, { type: 'ok', timeout: 1600 });
     };
@@ -3846,7 +3997,7 @@ const GeoImport = {
   fields(it) {
     const P = it.props, pick = keys => { for (const k of keys) { const v = P[k]; if (v != null && String(v).trim() !== '') return String(v).trim(); } return null; };
     let code = pick(['number', 'code', 'Code', 'CODE', 'name', 'Name', 'NAME', 'label', 'Label', 'point', 'Point', 'no', 'No', 'NO', 'nokta', 'Nokta', 'ad', 'Ad', 'id', 'ID', 'Id']) || it.fid;
-    if (code && it.part) code += '_' + it.part;
+    if (code) code = stdCode(code) + (it.part ? '_' + it.part : '');
     const num = v => (v != null && v !== '' && isFinite(v)) ? +v : null;
     const color = String(P.color || '').toLowerCase();
     const created = P.created && !isNaN(Date.parse(P.created)) ? new Date(P.created).toISOString() : null;
@@ -4741,6 +4892,7 @@ const Sheets = {
         fitMode: fit.mode === 'affine' ? 'affine' : 'similarity', useCps: fit.use_control_points !== false,
         opacity: d.display && isFinite(d.display.opacity) ? clamp(+d.display.opacity, 0, 1) : 0.7, visible: true, multiply: !!(d.display && d.display.white_transparent),
         locked: true, created: now, updated: now, importedFrom: file.name };
+      renameCpSources(rec.cps);
       const it = await this.add(rec);
       await DB.put('overlays', rec);
       // how exactly did it come back? (corners after re-fitting vs. the file)
@@ -5396,10 +5548,10 @@ const Exporter = {
       '',
       Sheets.readme(), Sheets.items.size ? '' : null,
       'POINT TYPES AND PHOTO NAMING',
-      '  tGCP    (temporary GCP): {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
+      '  mC      (temporary)    : {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
       '  Manhole                : {POINTNO}_north.jpg (North facing Birds eye, red north arrow top-right) - required',
       '                           {POINTNO}_wide.jpg (Wide angle, no north arrow) - optional',
-      '  GCP     (ground control): {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
+      '  C       (permanent)    : {POINTNO}_close.jpg + {POINTNO}_wide.jpg - required',
       '  Other                  : {POINTNO}_close.jpg / _wide.jpg - optional',
       '  Extra photos of the same kind: _2, _3 ... Point numbers are converted to ASCII for file names.',
       '',
@@ -5530,6 +5682,431 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
     return new Blob([html], { type: 'text/html' });
   },
 
+  /* ---- high-resolution Raster Map (PNG) export ---- */
+  roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  },
+  drawMarkerSymbol(ctx, type, col, x, y, S, R) {
+    const u = v => v * (S / 28);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(0,0,0,0.75)';
+    ctx.shadowBlur = Math.max(1.5, 2.2 * R);
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = col;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = u(2.2);
+    if (type === 'tgcp') {
+      ctx.beginPath();
+      ctx.moveTo(u(14), u(2.5)); ctx.lineTo(u(26.5), u(25)); ctx.lineTo(u(1.5), u(25));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(u(14), u(17.5), u(2.8), 0, Math.PI * 2); ctx.fill();
+    } else if (type === 'manhole') {
+      ctx.beginPath(); ctx.arc(u(14), u(14), u(11.5), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.beginPath(); ctx.arc(u(14), u(14), u(6), 0, Math.PI * 2); ctx.lineWidth = u(1.8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(u(14), u(2.5)); ctx.lineTo(u(14), u(25.5)); ctx.moveTo(u(2.5), u(14)); ctx.lineTo(u(25.5), u(14));
+      ctx.lineWidth = u(1.6); ctx.stroke();
+    } else if (type === 'gcp') {
+      this.roundRect(ctx, u(3), u(3), u(22), u(22), u(2)); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(u(4.2), u(4.2), u(9.8), u(9.8));
+      ctx.fillRect(u(14), u(14), u(9.8), u(9.8));
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(u(14), u(1.8)); ctx.lineTo(u(26.2), u(14)); ctx.lineTo(u(14), u(26.2)); ctx.lineTo(u(1.8), u(14));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(u(14), u(14), u(3), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  },
+  drawMarkerLabel(ctx, p, symRight, cy, s, R, includePhotoCount) {
+    const st = Points.photoStatus(p);
+    const hasBadge = includePhotoCount && (!st.optional || st.have > 0);
+    const badgeTxt = !hasBadge ? '' : (st.optional ? `${st.have} ph` : `${st.have}/${st.need}`);
+    const fontFam = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const fCode = Math.max(8, 13 * s * R), fBadge = Math.max(7, 11 * s * R);
+    const padX = 6 * s * R, padY = 2 * s * R, gap = hasBadge ? 4 * s * R : 0, bPadX = 4 * s * R;
+    const lh = 18 * s * R, boxH = lh + 2 * padY;
+    ctx.save();
+    ctx.font = `800 ${fCode.toFixed(2)}px ${fontFam}`;
+    const codeW = ctx.measureText(String(p.code)).width;
+    let badgeW = 0;
+    if (hasBadge) {
+      ctx.font = `800 ${fBadge.toFixed(2)}px ${fontFam}`;
+      badgeW = ctx.measureText(badgeTxt).width + 2 * bPadX;
+    }
+    const boxW = padX * 2 + codeW + gap + badgeW;
+    const bx = symRight + 2 * s * R, by = cy - boxH / 2;
+    ctx.shadowColor = 'rgba(0,0,0,0.28)';
+    ctx.shadowBlur = Math.max(1, 2 * R);
+    this.roundRect(ctx, bx, by, boxW, boxH, 6 * s * R);
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(1, 1.5 * s * R);
+    ctx.strokeStyle = '#000000';
+    ctx.stroke();
+
+    ctx.fillStyle = '#000000';
+    ctx.font = `800 ${fCode.toFixed(2)}px ${fontFam}`;
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillText(String(p.code), bx + padX, cy + 0.5 * s * R);
+
+    if (hasBadge) {
+      const bH = Math.max(10, 15 * s * R), bX = bx + padX + codeW + gap, bY = cy - bH / 2;
+      const bg = st.optional ? '#e3f2fd' : (st.done ? '#c8e6c9' : '#ffe0b2');
+      const fg = st.optional ? '#0d2a4d' : (st.done ? '#0f3d12' : '#6d2a00');
+      this.roundRect(ctx, bX, bY, badgeW, bH, 4 * s * R);
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.fillStyle = fg;
+      ctx.font = `800 ${fBadge.toFixed(2)}px ${fontFam}`;
+      ctx.fillText(badgeTxt, bX + bPadX, cy + 0.5 * s * R);
+    }
+    ctx.restore();
+  },
+  drawMapNorthArrow(ctx, outW, outH) {
+    const m = Math.min(outW, outH);
+    const boxW = Math.round(clamp(m * 0.078, 68, 150)), boxH = Math.round(boxW * 1.24);
+    const pad = Math.round(clamp(m * 0.022, 16, 44));
+    const bx = outW - pad - boxW, by = pad;
+    const cx = bx + boxW / 2;
+    const fontFam = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)';
+    ctx.shadowBlur = Math.max(4, Math.round(boxW * 0.1));
+    ctx.shadowOffsetY = Math.max(1, Math.round(boxW * 0.03));
+    this.roundRect(ctx, bx, by, boxW, boxH, Math.round(boxW * 0.22));
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = Math.max(2, Math.round(boxW * 0.035));
+    ctx.strokeStyle = '#1d1d1d';
+    ctx.stroke();
+
+    const fN = Math.round(boxW * 0.28);
+    ctx.font = `900 ${fN}px ${fontFam}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#111111';
+    ctx.fillText('N', cx, by + Math.round(boxH * 0.08));
+
+    const tipY = by + Math.round(boxH * 0.34);
+    const tailY = by + Math.round(boxH * 0.90);
+    const midY = by + Math.round(boxH * 0.68);
+    const halfW = Math.round(boxW * 0.25);
+
+    ctx.beginPath();
+    ctx.moveTo(cx, tipY); ctx.lineTo(cx - halfW, midY + Math.round(boxH * 0.06)); ctx.lineTo(cx, midY);
+    ctx.closePath(); ctx.fillStyle = '#d32f2f'; ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, tipY); ctx.lineTo(cx + halfW, midY + Math.round(boxH * 0.06)); ctx.lineTo(cx, midY);
+    ctx.closePath(); ctx.fillStyle = '#9a0007'; ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, tailY); ctx.lineTo(cx - halfW * 0.72, midY + Math.round(boxH * 0.05)); ctx.lineTo(cx, midY);
+    ctx.closePath(); ctx.fillStyle = '#cfd8dc'; ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(cx, tailY); ctx.lineTo(cx + halfW * 0.72, midY + Math.round(boxH * 0.05)); ctx.lineTo(cx, midY);
+    ctx.closePath(); ctx.fillStyle = '#78909c'; ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, tipY);
+    ctx.lineTo(cx + halfW, midY + Math.round(boxH * 0.06));
+    ctx.lineTo(cx, tailY);
+    ctx.lineTo(cx - halfW, midY + Math.round(boxH * 0.06));
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1.5, boxW * 0.024);
+    ctx.strokeStyle = '#1d1d1d';
+    ctx.stroke();
+    ctx.restore();
+  },
+  drawMapScaleAndMeta(ctx, map, origin, exportZ, outW, outH, R) {
+    const m = Math.min(outW, outH), pad = Math.round(clamp(m * 0.02, 14, 36));
+    const fontFam = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    const maxPx = Math.round(clamp(outW * 0.16, 120 * R, 340));
+    const yMid = origin.y + outH / 2;
+    const ll0 = map.unproject([origin.x, yMid], exportZ);
+    const ll1 = map.unproject([origin.x + maxPx, yMid], exportZ);
+    const dist = map.distance(ll0, ll1);
+    if (dist > 0 && isFinite(dist)) {
+      const pow10 = Math.pow(10, (Math.floor(dist) + '').length - 1) || 1;
+      let d = dist / pow10;
+      d = d >= 10 ? 10 : d >= 5 ? 5 : d >= 3 ? 3 : d >= 2 ? 2 : 1;
+      const nice = pow10 * d;
+      const barPx = Math.max(40, Math.round(maxPx * (nice / dist)));
+      const label = nice < 1000 ? `${nice} m` : `${nice / 1000} km`;
+      const fSz = Math.round(clamp(12.5 * R, 13, 28));
+      const boxPadX = Math.round(10 * R), boxPadY = Math.round(7 * R);
+      const boxW = barPx + boxPadX * 2, boxH = fSz + Math.round(12 * R) + boxPadY * 2;
+      const bx = pad, by = outH - pad - boxH;
+      ctx.save();
+      this.roundRect(ctx, bx, by, boxW, boxH, Math.round(8 * R));
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fill();
+      ctx.lineWidth = Math.max(1.5, 1.6 * R); ctx.strokeStyle = '#1d1d1d'; ctx.stroke();
+      ctx.fillStyle = '#111111';
+      ctx.font = `800 ${fSz}px ${fontFam}`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(label, bx + boxW / 2, by + boxPadY);
+      const ly = by + boxH - boxPadY - Math.round(3 * R), tick = Math.max(5, Math.round(6 * R));
+      ctx.beginPath();
+      ctx.moveTo(bx + boxPadX, ly - tick); ctx.lineTo(bx + boxPadX, ly);
+      ctx.lineTo(bx + boxPadX + barPx, ly); ctx.lineTo(bx + boxPadX + barPx, ly - tick);
+      ctx.lineWidth = Math.max(2, 2.4 * R); ctx.strokeStyle = '#111111'; ctx.stroke();
+      ctx.restore();
+    }
+    const crs = CRS.current(), bm = BaseMaps.get(MapUI.baseId);
+    const info = `${Settings.v.projectName} · ${CRS.label(crs)}${crs.zone ? ' / ' + crs.zone : ''}${bm && !bm.blank ? ' · ' + bm.name : ''}`;
+    const fInfo = Math.round(clamp(11 * R, 11, 22));
+    ctx.save();
+    ctx.font = `700 ${fInfo}px ${fontFam}`;
+    const tw = Math.min(outW * 0.58, ctx.measureText(info).width);
+    const ipx = Math.round(8 * R), ipy = Math.round(5 * R);
+    const iw = tw + ipx * 2, ih = fInfo + ipy * 2;
+    const ix = outW - pad - iw, iy = outH - pad - ih;
+    this.roundRect(ctx, ix, iy, iw, ih, Math.round(6 * R));
+    ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fill();
+    ctx.lineWidth = Math.max(1, 1.2 * R); ctx.strokeStyle = '#333333'; ctx.stroke();
+    ctx.fillStyle = '#111111'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.beginPath(); ctx.rect(ix + ipx, iy, tw, ih); ctx.clip();
+    ctx.fillText(info, ix + ipx, iy + ih / 2 + 0.5);
+    ctx.restore();
+  },
+  wmsTileUrl(d, map, z, x, y) {
+    const nw = L.CRS.EPSG3857.project(map.unproject([x * 256, y * 256], z));
+    const se = L.CRS.EPSG3857.project(map.unproject([(x + 1) * 256, (y + 1) * 256], z));
+    const ver = parseFloat(d.version || '1.1.1');
+    const crsKey = ver >= 1.3 ? 'crs' : 'srs';
+    const params = { service: 'WMS', request: 'GetMap', layers: d.layers || '', styles: '', format: d.format || 'image/jpeg',
+      transparent: d.format === 'image/png', version: d.version || '1.1.1', width: 256, height: 256, [crsKey]: 'EPSG:3857' };
+    return d.url + L.Util.getParamString(params, d.url, false) + '&bbox=' + [nw.x, se.y, se.x, nw.y].join(',');
+  },
+  async fetchTileBitmap(url, cache, mem, signal) {
+    if (mem.has(url)) return mem.get(url);
+    const job = (async () => {
+      let blob = null;
+      if (cache) {
+        try { const hit = await cache.match(url, { ignoreVary: true }); if (hit && hit.ok) blob = await hit.blob(); } catch (_) { }
+      }
+      if (!blob && navigator.onLine) {
+        try {
+          const res = await fetch(url, { mode: 'cors', credentials: 'omit', signal });
+          if (res.ok) {
+            if (cache) cache.put(url, res.clone()).catch(() => { });
+            blob = await res.blob();
+          }
+        } catch (e) { if (e && e.name === 'AbortError') throw e; }
+      }
+      if (!blob || !blob.size) return null;
+      try { return await Photos.decode(blob); } catch (_) { return null; }
+    })();
+    mem.set(url, job);
+    return job;
+  },
+  async renderRasterOverlay(ctx, layer, map, origin, exportZ, outW, outH, signal) {
+    const T = 256, N = 8, step = T / N, src = layer.src, gi = layer.gi;
+    const block = document.createElement('canvas'); block.width = T; block.height = T;
+    const bctx = block.getContext('2d');
+    ctx.save();
+    ctx.globalAlpha = layer.options.opacity == null ? 1 : layer.options.opacity;
+    for (let by = 0; by < outH; by += T) {
+      for (let bx = 0; bx < outW; bx += T) {
+        if (signal && signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+        const gc = new Float64Array((N + 1) * (N + 1)), gr = new Float64Array((N + 1) * (N + 1));
+        let minC = Infinity, minR = Infinity, maxC = -Infinity, maxR = -Infinity;
+        for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+          const ll = map.unproject([origin.x + bx + i * step, origin.y + by + j * step], exportZ);
+          const p = CRS.fwd(ll.lat, ll.lng, layer.crs);
+          const [cc, rr] = GT.toPixel(gi, p.x, p.y);
+          const k = j * (N + 1) + i; gc[k] = cc; gr[k] = rr;
+          if (cc < minC) minC = cc; if (cc > maxC) maxC = cc; if (rr < minR) minR = rr; if (rr > maxR) maxR = rr;
+        }
+        if (maxC < 0 || maxR < 0 || minC > src.w || minR > src.h || !isFinite(minC)) continue;
+        const need = Math.max(maxC - minC, maxR - minR) / T;
+        let lv = src.levels[0];
+        for (const l of src.levels) if (l.scale <= need * 1.01) lv = l;
+        const x0 = clamp(Math.floor(minC / lv.scale) - 1, 0, lv.w), y0 = clamp(Math.floor(minR / lv.scale) - 1, 0, lv.h);
+        const x1 = clamp(Math.ceil(maxC / lv.scale) + 1, 0, lv.w), y1 = clamp(Math.ceil(maxR / lv.scale) + 1, 0, lv.h);
+        if (x1 <= x0 || y1 <= y0 || (x1 - x0) * (y1 - y0) > RASTER_MAX_WINDOW) continue;
+        const win = await lv.read(x0, y0, x1, y1);
+        const out = bctx.createImageData(T, T), od = out.data, sd = win.data, ww = win.w, wh = win.h;
+        for (let y = 0; y < T; y++) {
+          const fy = (y + 0.5) / step, j = Math.min(N - 1, Math.floor(fy)), ty = fy - j;
+          for (let x = 0; x < T; x++) {
+            const fx = (x + 0.5) / step, i = Math.min(N - 1, Math.floor(fx)), tx = fx - i;
+            const k = j * (N + 1) + i;
+            const c = (gc[k] * (1 - tx) + gc[k + 1] * tx) * (1 - ty) + (gc[k + N + 1] * (1 - tx) + gc[k + N + 2] * tx) * ty;
+            const r = (gr[k] * (1 - tx) + gr[k + 1] * tx) * (1 - ty) + (gr[k + N + 1] * (1 - tx) + gr[k + N + 2] * tx) * ty;
+            if (c < 0 || r < 0 || c >= src.w || r >= src.h) continue;
+            const sx = Math.floor(c / lv.scale) - x0, sy = Math.floor(r / lv.scale) - y0;
+            if (sx < 0 || sy < 0 || sx >= ww || sy >= wh) continue;
+            const si = (sy * ww + sx) * 4, oi = (y * T + x) * 4;
+            od[oi] = sd[si]; od[oi + 1] = sd[si + 1]; od[oi + 2] = sd[si + 2]; od[oi + 3] = sd[si + 3];
+          }
+        }
+        bctx.putImageData(out, 0, 0);
+        ctx.drawImage(block, bx, by);
+      }
+    }
+    block.width = block.height = 0;
+    ctx.restore();
+  },
+  async rasterPng(opts, prog) {
+    const map = MapUI.map, sz = map.getSize();
+    const vw = Math.max(320, sz.x || 1024), vh = Math.max(240, sz.y || 768);
+    const visPts = Points.visible();
+    let center = map.getCenter(), viewZ = map.getZoom();
+    if (opts && opts.area === 'fit' && visPts.length) {
+      if (visPts.length === 1) { center = L.latLng(visPts[0].lat, visPts[0].lon); viewZ = Math.min(map.getMaxZoom(), 19); }
+      else {
+        const b = L.latLngBounds(visPts.map(p => [p.lat, p.lon]));
+        const fit = map._getBoundsCenterZoom(b, {
+          paddingTopLeft: [Math.round(vw * 0.10), Math.round(vh * 0.12)],
+          paddingBottomRight: [Math.round(vw * 0.20), Math.round(vh * 0.12)],
+          maxZoom: 20
+        });
+        center = fit.center; viewZ = fit.zoom;
+      }
+    }
+    const longEdge = clamp(Number(opts && opts.longEdge) || 3200, 1600, 4096);
+    let R = longEdge / Math.max(vw, vh);
+    if (vw * R * vh * R > PDF_MAX_PX) R = Math.sqrt(PDF_MAX_PX / (vw * vh));
+    R = Math.max(1.25, R);
+    const outW = Math.round(vw * R), outH = Math.round(vh * R);
+    const exportZ = viewZ + Math.log2(R);
+    const origin = map.project(center, exportZ).subtract([outW / 2, outH / 2]);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = outW; canvas.height = outH;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.fillStyle = '#f2f4f2';
+    ctx.fillRect(0, 0, outW, outH);
+
+    const bm = BaseMaps.get(MapUI.baseId);
+    const mem = new Map();
+    if (bm && !bm.blank && bm.url) {
+      const maxNat = bm.maxNativeZoom || 19;
+      const tileZ = clamp(Math.round(exportZ), 0, maxNat);
+      const nTiles = 1 << tileZ;
+      const span = 256 * Math.pow(2, exportZ - tileZ);
+      const tx0 = Math.floor(origin.x / span), ty0 = Math.max(0, Math.floor(origin.y / span));
+      const tx1 = Math.floor((origin.x + outW - 0.001) / span), ty1 = Math.min(nTiles - 1, Math.floor((origin.y + outH - 0.001) / span));
+      const jobs = [];
+      for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push({ tx, ty });
+      let cache = null;
+      if ('caches' in window) { try { cache = await caches.open(TILE_CACHE); } catch (_) { } }
+      let done = 0;
+      const worker = async () => {
+        while (jobs.length) {
+          if (prog.signal && prog.signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+          const { tx, ty } = jobs.shift();
+          const wx = ((tx % nTiles) + nTiles) % nTiles;
+          const x0 = Math.round(tx * span - origin.x), y0 = Math.round(ty * span - origin.y);
+          const x1 = Math.round((tx + 1) * span - origin.x), y1 = Math.round((ty + 1) * span - origin.y);
+          if (x1 > x0 && y1 > y0) {
+            if (bm.kind === 'wms') {
+              const img = await this.fetchTileBitmap(this.wmsTileUrl(bm, map, tileZ, wx, ty), cache, mem, prog.signal);
+              if (img) ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0);
+            } else {
+              const maxFb = Math.min(8, tileZ);
+              for (let dz = 0; dz <= maxFb; dz++) {
+                const fz = tileZ - dz, f = 1 << dz, fx = Math.floor(wx / f), fy = Math.floor(ty / f);
+                const img = await this.fetchTileBitmap(BaseMaps.tileUrl(bm, fz, fx, fy), cache, mem, prog.signal);
+                if (img) {
+                  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+                  const sw = iw / f, sh = ih / f;
+                  ctx.drawImage(img, (wx - fx * f) * sw, (ty - fy * f) * sh, sw, sh, x0, y0, x1 - x0, y1 - y0);
+                  break;
+                }
+              }
+            }
+          }
+          done++;
+          prog.set(Math.min(70, (done / Math.max(1, done + jobs.length)) * 70), `Rendering map tiles ${done}/${done + jobs.length}`);
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(8, Math.max(1, jobs.length)) }, () => worker()));
+      for (const p of mem.values()) { const im = await p; if (im && im.close) im.close(); }
+      mem.clear();
+    }
+
+    prog.set(74, 'Rendering raster overlays...');
+    for (const it of Rasters.items.values()) {
+      if (it.kind === 'pdf' || !map.hasLayer(it.layer)) continue;
+      if (it.layer instanceof RasterLayer) {
+        await this.renderRasterOverlay(ctx, it.layer, map, origin, exportZ, outW, outH, prog.signal);
+      } else if (it.rec && it.rec.blob && it.bounds) {
+        const img = await Photos.decode(it.rec.blob);
+        const nw = map.project(it.bounds.getNorthWest(), exportZ).subtract(origin);
+        const se = map.project(it.bounds.getSouthEast(), exportZ).subtract(origin);
+        ctx.save();
+        ctx.globalAlpha = it.rec.opacity == null ? 0.8 : it.rec.opacity;
+        ctx.drawImage(img, nw.x, nw.y, se.x - nw.x, se.y - nw.y);
+        ctx.restore();
+        if (img.close) img.close();
+      }
+    }
+
+    prog.set(82, 'Rendering PDF site plans...');
+    for (const it of Sheets.items.values()) {
+      if (!map.hasLayer(it.layer) || !it.rec || !it.rec.blob || !it.rec.corners) continue;
+      const img = await Photos.decode(it.rec.blob);
+      const p0 = map.project(it.rec.corners[0], exportZ).subtract(origin);
+      const p1 = map.project(it.rec.corners[1], exportZ).subtract(origin);
+      const p3 = map.project(it.rec.corners[3], exportZ).subtract(origin);
+      const w = it.rec.w, h = it.rec.h;
+      ctx.save();
+      ctx.globalAlpha = it.rec.opacity == null ? 0.7 : it.rec.opacity;
+      if (it.rec.multiply) ctx.globalCompositeOperation = 'multiply';
+      ctx.transform((p1.x - p0.x) / w, (p1.y - p0.y) / w, (p3.x - p0.x) / h, (p3.y - p0.y) / h, p0.x, p0.y);
+      ctx.drawImage(img, 0, 0, w, h);
+      ctx.restore();
+      if (img.close) img.close();
+    }
+
+    prog.set(90, 'Drawing points and labels...');
+    const s = ViewPrefs.size, symPx = 28 * s * R;
+    const includePhotoCounts = !!ViewPrefs.photoCounts;
+    const placed = visPts.map(p => {
+      const pt = map.project([p.lat, p.lon], exportZ).subtract(origin);
+      const anc = SYM_ANCHOR[p.type] || [14, 14];
+      const sx = pt.x - anc[0] * s * R, sy = pt.y - anc[1] * s * R;
+      return { p, sx, sy, symRight: sx + symPx, cy: sy + symPx / 2 };
+    });
+    for (const m of placed) this.drawMarkerSymbol(ctx, m.p.type, COLORS[m.p.color] || COLORS.red, m.sx, m.sy, symPx, R);
+    for (const m of placed) this.drawMarkerLabel(ctx, m.p, m.symRight, m.cy, s, R, includePhotoCounts);
+
+    this.drawMapNorthArrow(ctx, outW, outH);
+    this.drawMapScaleAndMeta(ctx, map, origin, exportZ, outW, outH, R);
+
+    prog.set(97, 'Encoding high-resolution PNG...');
+    const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+    canvas.width = canvas.height = 0;
+    if (!blob) throw new Error('Could not encode PNG image (try a slightly lower resolution).');
+    prog.set(100, 'Done');
+    return blob;
+  },
+
   /* ---- dialog ---- */
   open() {
     const rows = this.rows();
@@ -5553,9 +6130,25 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       </div>
       <label class="check"><input type="checkbox" id="exZip" checked> 3. ZIP package <span class="hint">(points.geojson, points.csv, photos/, README.txt${Sheets.hasCps() ? ', pdf_control_points.csv' : ''})</span></label>
       <label class="check"><input type="checkbox" id="exHtml"> 4. HTML snapshot <span class="hint">(view-only map with thumbnails; base map needs internet)</span></label>
+      <label class="check"><input type="checkbox" id="exPng"> 5. Raster Map (PNG) <span class="hint">(high-res map with points, labels, north arrow${ViewPrefs.photoCounts ? ', photo counters' : ''})</span></label>
+      <div id="exPngOpt" style="margin-left:34px" hidden>
+        <div class="grid2">
+          <label class="fld"><span>Map extent</span><select id="exPngArea">
+            <option value="view" selected>Current map view</option>
+            <option value="fit">Fit all visible points</option>
+          </select></label>
+          <label class="fld"><span>Resolution (long edge)</span><select id="exPngRes">
+            <option value="2400">High (2400 px)</option>
+            <option value="3200" selected>Ultra HD (3200 px)</option>
+            <option value="4000">Max (4000 px)</option>
+          </select></label>
+        </div>
+        <p class="hint">Point names are always included; 0/2 photo counters follow the top-bar toggle (currently <b>${ViewPrefs.photoCounts ? 'shown' : 'hidden'}</b>).</p>
+      </div>
       ${size > 300 * 1048576 ? '<div class="note-box warn">Large project: building a ZIP needs a lot of memory on tablets. If it fails, export photos separately.</div>' : ''}
       <h3>Results</h3><div class="list" id="exRes"><div class="hint">Nothing exported yet.</div></div>`;
     const ph = $('#exPh', body); ph.addEventListener('change', () => { $('#exPhOpt', body).hidden = !ph.checked; });
+    const png = $('#exPng', body); png.addEventListener('change', () => { $('#exPngOpt', body).hidden = !png.checked; });
     const res = $('#exRes', body);
     const addResult = (blob, name, auto = true) => {
       if (res.querySelector('.hint')) res.innerHTML = '';
@@ -5566,29 +6159,32 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       if (auto) downloadBlob(blob, name);
     };
     UI.modal({ title: 'Save / Export', wide: true, body, buttons: [{ label: 'Close' }, { label: 'Export selected', cls: 'primary', onClick: async () => {
-      const want = { geo: $('#exGeo', body).checked, zip: $('#exZip', body).checked, ph: ph.checked, html: $('#exHtml', body).checked };
-      if (!want.geo && !want.zip && !want.ph && !want.html) { UI.toast('Select at least one export.', { type: 'warn' }); return false; }
-      if (!rows.length) { UI.toast('There are no points to export yet.', { type: 'warn' }); return false; }
-      // The folder picker must be opened directly from the tap:
+      const want = { geo: $('#exGeo', body).checked, zip: $('#exZip', body).checked, ph: ph.checked, html: $('#exHtml', body).checked, png: png.checked };
+      if (!want.geo && !want.zip && !want.ph && !want.html && !want.png) { UI.toast('Select at least one export.', { type: 'warn' }); return false; }
+      if (!rows.length && !want.png) { UI.toast('There are no points to export yet.', { type: 'warn' }); return false; }
       let dir = null;
-      if (want.ph && hasDir) { try { dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'recon-export' }); } catch (e) { if (e.name === 'AbortError') return false; UI.toast('Folder access failed: ' + errMsg(e), { type: 'error' }); return false; } }
+      if (want.ph && hasDir && rows.length) { try { dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'recon-export' }); } catch (e) { if (e.name === 'AbortError') return false; UI.toast('Folder access failed: ' + errMsg(e), { type: 'error' }); return false; } }
       const prog = UI.progress('Exporting...');
       try {
-        if (want.geo) {
+        if (want.geo && rows.length) {
           prog.set(2, 'GeoJSON + CSV');
           addResult(new Blob([JSON.stringify(this.geojson(rows), null, 2)], { type: 'application/geo+json' }), base + '.geojson');
           await sleep(400); addResult(new Blob([this.csv(rows)], { type: 'text/csv' }), base + '.csv'); await sleep(400);
         }
-        if (want.zip) { addResult(await this.zip(rows, prog), base + '.zip'); await sleep(400); }
-        if (want.ph && dir) { const n = await this.toFolder(dir, rows, prog); if (res.querySelector('.hint')) res.innerHTML = ''; res.append(h('div', { class: 'item' }, h('span', { class: 'grow' }, `Folder written: ${n}/ (${nP} photos)`))); }
-        else if (want.ph) {
+        if (want.zip && rows.length) { addResult(await this.zip(rows, prog), base + '.zip'); await sleep(400); }
+        if (want.ph && rows.length && dir) { const n = await this.toFolder(dir, rows, prog); if (res.querySelector('.hint')) res.innerHTML = ''; res.append(h('div', { class: 'item' }, h('span', { class: 'grow' }, `Folder written: ${n}/ (${nP} photos)`))); }
+        else if (want.ph && rows.length) {
           const mode = ($('input[name=exPhM]:checked', body) || {}).value || 'dl';
           const files = []; let i = 0;
           for await (const f of this.photoFiles(rows, prog.signal)) { files.push(new File([f.blob], f.name, { type: 'image/jpeg' })); i++; prog.set(i / Math.max(1, nP) * 100, `Geotagging ${i}/${nP}`); }
           if (mode === 'share') this.shareBatches(files, res);
           else { prog.set(100, 'Starting downloads...'); for (const f of files) { downloadBlob(f, f.name); await sleep(450); } UI.toast(`${files.length} photo downloads started. Allow multiple downloads if the browser asks.`, { type: 'ok', timeout: 6000 }); }
         }
-        if (want.html) addResult(await this.snapshot(rows, prog), base + '_snapshot.html');
+        if (want.html && rows.length) { addResult(await this.snapshot(rows, prog), base + '_snapshot.html'); await sleep(400); }
+        if (want.png) {
+          const pngBlob = await this.rasterPng({ area: $('#exPngArea', body).value, longEdge: +$('#exPngRes', body).value }, prog);
+          addResult(pngBlob, base + '_map.png');
+        }
         prog.close(); UI.toast('Export finished.', { type: 'ok' });
       } catch (e) { prog.close(); if (e.name !== 'AbortError') UI.toast('Export failed: ' + errMsg(e), { type: 'error', timeout: 10000 }); else UI.toast('Export cancelled.'); }
       return false;
@@ -5678,9 +6274,12 @@ const Backup = {
       const photosById = new Map((data.photos || []).map(x => [x.id, x]));
       if (mode === 'replace') { await DB.clear('points'); await DB.clear('photos'); await DB.clear('overlays'); await Rasters.clearAll(); }
       let n = 0, skipped = 0;
-      for (const p0 of data.points) {
+      // naming standard (also for older backups); codeMap: name in the file -> name on this device
+      const fileCodes = data.points.map(p => p.code), codeMap = new Map();
+      for (const c of planRenames(data.points)) c.p.code = c.to;
+      for (const [i, p0] of data.points.entries()) {
         const p = Points.normalize(p0);
-        if (mode === 'merge' && Points.all.has(p.id)) { skipped++; continue; }
+        if (mode === 'merge' && Points.all.has(p.id)) { codeMap.set(fileCodes[i], Points.all.get(p.id).code); skipped++; continue; }
         if (mode === 'merge') { let c = p.code, k = 1; while (Points.validateCode(c)) c = p.code + '_imp' + (k++); p.code = c; }
         const ops = [{ store: 'points', op: 'put', val: p }];
         for (const ph of p.photos) {
@@ -5688,6 +6287,7 @@ const Backup = {
           ops.push({ store: 'photos', op: 'put', val: { id: ph.id, pointId: p.id, mime: x.mime || 'image/jpeg', blob: base64ToBlob(x.data, x.mime || 'image/jpeg'), thumb: x.thumb ? base64ToBlob(x.thumb, 'image/jpeg') : null } });
         }
         p.photos = p.photos.filter(ph => photosById.has(ph.id));
+        codeMap.set(fileCodes[i], p.code);
         await DB.batch(ops);
         Points.all.set(p.id, p); // so code-clash checks see it
         n++; prog.set(n / data.points.length * 90, `Points ${n}/${data.points.length}`);
@@ -5696,11 +6296,12 @@ const Backup = {
         if (Rasters.items.has(o.id) || !o.data) continue;
         const rec = Object.assign({}, o, { blob: base64ToBlob(o.data, o.mime || 'image/png') }); delete rec.data;
         if (o.pdfData) { rec.pdfBlob = base64ToBlob(o.pdfData, 'application/pdf'); delete rec.pdfData; }
+        renameCpSources(rec.cps, codeMap);
         await DB.put('overlays', rec);
         try { await Rasters.add(rec); } catch (e) { UI.toast(`Raster "${o.name}": ${errMsg(e)}`, { type: 'warn' }); }
       }
       if (withSettings && data.settings) {
-        Object.assign(Settings.v, data.settings); await Settings.save();
+        Object.assign(Settings.v, data.settings); Settings.stdPrefixes(); await Settings.save();
         if (Array.isArray(data.custom_crs)) { for (const c of data.custom_crs) if (!CRS.custom.some(x => x.id === c.id)) CRS.custom.push(c); await CRS.saveCustom(); }
         Theme.apply(); $('#projTitle').textContent = Settings.v.projectName;
       }
@@ -5752,7 +6353,7 @@ const SettingsUI = {
       <div class="grid2">
         ${TYPE_ORDER.map(t => `<label class="fld"><span>${esc(TYPES[t].label)} number prefix</span><input type="text" data-pre="${t}" value="${esc(Points.prefix(t))}"></label>`).join('')}
       </div>
-      <div class="hint">Auto-numbering continues from the highest existing number with that prefix (e.g. tGCP01, MH01, GCP01, P01).</div>
+      <div class="hint">Auto-numbering continues from the highest existing number with that prefix (e.g. mC01, MH01, C01, P01).</div>
       <label class="check"><input type="checkbox" id="stDrag" ${v.allowDrag ? 'checked' : ''}> Allow dragging an unlocked point on the map (points are locked; unlock one in its panel - moves can be undone)</label>
 
       <h3>Photos</h3>
@@ -5822,7 +6423,7 @@ const SettingsUI = {
     $('#stAcc', body).addEventListener('change', e => { const n = clamp(Number(e.target.value) || 20, 1, 500); e.target.value = n; Settings.set('accThreshold', n); GPS.badge(); });
     $('#stGpsStart', body).addEventListener('change', e => Settings.set('gpsCenterOnStart', e.target.checked));
     $('#stAvg', body).addEventListener('change', e => { const n = clamp(Math.round(Number(e.target.value) || 20), AVG.MIN_S, AVG.MAX_S); e.target.value = n; Settings.set('avgSeconds', n); });
-    $$('[data-pre]', body).forEach(inp => inp.addEventListener('change', e => { const t = TYPES[inp.dataset.pre]; const val = e.target.value.trim() || t.defPrefix; e.target.value = val; Settings.set(t.prefixKey, val); }));
+    $$('[data-pre]', body).forEach(inp => inp.addEventListener('change', e => { const t = TYPES[inp.dataset.pre]; const val = stdPrefix(e.target.value) || t.defPrefix; e.target.value = val; Settings.set(t.prefixKey, val); }));
     $('#stDrag', body).addEventListener('change', e => { Settings.set('allowDrag', e.target.checked); Points.setDraggable(); });
     $('#stEdge', body).addEventListener('change', e => Settings.set('photoMaxEdge', Number(e.target.value)));
     $('#stQ', body).addEventListener('change', e => Settings.set('photoQuality', Number(e.target.value)));
@@ -5918,12 +6519,13 @@ const SettingsUI = {
     if (!(await UI.confirm('Delete <b>ALL</b> points, photos, rasters and settings from this device?<br>Make a backup first!', { title: 'Delete all data', danger: true, ok: 'Continue' }))) return;
     if (!(await UI.confirm('This cannot be undone. Really delete everything?', { title: 'Last warning', danger: true, ok: 'Delete everything' }))) return;
     try { for (const s of ['points', 'photos', 'overlays', 'kv']) await DB.clear(s); } catch (e) { UI.toast(errMsg(e), { type: 'error' }); }
+    ViewPrefs.clear();
     location.reload();
   },
   /** About dialog - the only place where the professional title is shown. */
   about() {
     UI.modal({ title: 'About', body: `
-      <p><b>${esc(APP.name)}</b> v${esc(APP.version)}<br>Offline-first reconnaissance sketch for GCPs and manholes.</p>
+      <p><b>${esc(APP.name)}</b> v${esc(APP.version)}<br>Offline-first reconnaissance sketch for control points and manholes.</p>
       <p>Prepared by ${esc(APP_AUTHOR.title)} ${esc(APP_AUTHOR.name)}<br><a href="${esc(APP_AUTHOR.url)}" target="_blank" rel="noopener">${esc(APP_AUTHOR.url)}</a></p>
       <p class="hint">Bundled libraries: Leaflet 1.9.4 (BSD-2), proj4js (MIT), JSZip (MIT/GPLv3), piexifjs (MIT), geotiff.js (MIT). Map data &copy; OpenStreetMap contributors; imagery &copy; Esri and its data providers, Sentinel-2 cloudless by EOX (Copernicus Sentinel data), MapTiler.</p>`,
       buttons: [{ label: 'Close', cls: 'primary' }] });
@@ -5996,6 +6598,11 @@ function bindUI() {
   $('#btnSettings').onclick = () => SettingsUI.open();
   $('#gpsBadge').onclick = () => GPS.centerOnMe();
   $$('#filterSeg button').forEach(b => b.onclick = () => Points.tapFilter(b.dataset.f));
+  $('#btnPointName').onclick = () => ViewPrefs.togglePointNames();
+  $('#btnPhotoCount').onclick = () => ViewPrefs.togglePhotoCounts();
+  $('#btnSymDown').onclick = () => ViewPrefs.step(-1);
+  $('#btnSymUp').onclick = () => ViewPrefs.step(1);
+  ViewPrefs.apply();
   $('#pbCancel').onclick = () => Place.stop();
   $('#pbConfirm').onclick = () => Place.confirm();
   $('#camShutter').onclick = () => Camera.shutter();
@@ -6017,7 +6624,7 @@ function bindUI() {
   const flush = () => Panel.saveNote.flush();
   addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
-  addEventListener('resize', debounce(() => { MapUI.map.invalidateSize(); Minimap.mm && Minimap.mm.invalidateSize(); }, 200));
+  addEventListener('resize', debounce(() => { ViewPrefs.syncCompact(); MapUI.map.invalidateSize(); Minimap.mm && Minimap.mm.invalidateSize(); }, 200));
 }
 
 /** One-time data migration. Schema v2: the old point type "gcp" is now "tgcp" (temporary GCP). */
@@ -6029,7 +6636,22 @@ async function migrateData() {
   if (ops.length) await DB.batch(ops);
   await Settings.save();
   await DB.setKV('schema', SCHEMA);
-  if (ops.length) setTimeout(() => UI.toast(`${ops.length} existing GCP point(s) are now "tGCP" (temporary GCP). New point types: GCP and Other.`, { timeout: 9000 }), 1500);
+  if (ops.length) setTimeout(() => UI.toast(`${ops.length} existing temporary point(s) are now type "mC". New point types: C and Other.`, { timeout: 9000 }), 1500);
+}
+
+/** Rename stored points to the naming standard (safe to run at every start). */
+async function migrateNames() {
+  const changes = planRenames(await DB.getAll('points'));
+  const map = new Map(changes.map(c => [c.from, c.to]));
+  const ops = changes.map(c => ({ store: 'points', op: 'put', val: Object.assign(c.p, { code: c.to }) }));
+  for (const o of await DB.getAll('overlays')) if (renameCpSources(o.cps, map)) ops.push({ store: 'overlays', op: 'put', val: o });
+  if (!ops.length) return;
+  await DB.batch(ops); // one transaction: all renamed or none
+  if (!changes.length) return;
+  setTimeout(() => UI.toast(`${changes.length} point(s) renamed to the C / mC naming standard.`, { timeout: 9000 }), 1500);
+  const clashes = changes.filter(c => c.clash);
+  if (clashes.length) UI.banner('rename', 'These points got a new number because the name was already used: ' +
+    clashes.map(c => `<b>${esc(c.from)}</b> &rarr; <b>${esc(c.to)}</b>`).join(', '), 'warn');
 }
 
 async function init() {
@@ -6046,7 +6668,9 @@ async function init() {
     await CRS.loadCustom();
     State.view = await DB.getKV('view', null); State.hadView = !!State.view;
     State.lastBackup = await DB.getKV('lastBackup', 0); State.lastChange = await DB.getKV('lastChange', 0);
+    try { await migrateNames(); await Settings.save(); } catch (e) { UI.toast('Point renaming failed: ' + errMsg(e), { type: 'error', timeout: 10000 }); }
   }
+  ViewPrefs.load();
   if (!CRS.get(Settings.v.crsId)) Settings.v.crsId = 'EPSG:4326';
   Theme.apply();
   if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => Theme.apply());
