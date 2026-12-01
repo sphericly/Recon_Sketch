@@ -1098,6 +1098,33 @@ input[type=range] { width: 100%; accent-color: var(--accent); }
 #camCompass.small { top: auto; bottom: calc(130px + var(--safe-b)); left: 12px; transform: none; padding: 6px 10px; }
 #camCompass.small .dial { width: 54px; height: 54px; }
 #camCompass.small b { font-size: 20px; }
+#camCompass em { display: inline-block; font-style: normal; font-weight: 900; font-size: 13px; letter-spacing: .03em; background: #ff6f00; color: #fff; border: 2px solid #fff; border-radius: 6px; padding: 0 6px; margin-bottom: 2px; }
+#camCompass.small em { font-size: 11px; }
+/* ---------- Manual north panel: own layer ABOVE the camera (z 5000), toasts (4000), modals (3000) ---------- */
+#northSet { position: fixed; inset: 0; z-index: 6000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: max(10px, var(--safe-t)) 10px max(10px, var(--safe-b)); }
+#northSet.cam { background: rgba(0,0,0,.18); align-items: flex-end; } /* from the camera: live view stays visible */
+.ns-card { background: var(--surface); color: var(--fg); border: 2px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 8px 14px 14px; }
+#northSet.cam .ns-card { opacity: .96; }
+.ns-head { display: flex; align-items: center; gap: 10px; } .ns-head b { flex: 1; font-size: 19px; }
+.ns-body { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.ns-dialbox { display: flex; flex-direction: column; align-items: center; flex: none; }
+.ns-top { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); line-height: 1.1; text-align: center; }
+.ns-top i { display: block; font-style: normal; color: #ff6f00; font-size: 20px; line-height: 1; }
+.ns-dial { position: relative; width: min(230px, 62vw); height: min(230px, 62vw); border-radius: 50%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#northSet.cam .ns-dial { width: min(190px, 46vw); height: min(190px, 46vw); }
+.ns-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ns-ring { fill: var(--surface2); stroke: var(--border); stroke-width: 3; }
+.ns-tk { stroke: var(--fg); stroke-width: 1.5; } .ns-tk.big { stroke-width: 3; }
+.ns-lb { fill: var(--fg); font: 700 11px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+.ns-lb.big { font-size: 20px; font-weight: 900; } .ns-lb.n { fill: #e53935; }
+.ns-n { fill: #e53935; stroke: #fff; stroke-width: 1.5; }
+.ns-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: 2px 8px; }
+.ns-center b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; line-height: 1.1; } .ns-center span { font-size: 12px; color: var(--muted); font-weight: 700; }
+.ns-ctl { flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 6px; }
+.ns-ctl .fld { margin: 0; }
+.ns-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.ns-steps .btn { padding-left: 2px; padding-right: 2px; justify-content: center; }
+.ns-foot { justify-content: flex-end; margin-top: 4px; }
 #camMsg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.85); border: 2px solid #fff; border-radius: 14px; padding: 18px; max-width: 90%; text-align: center; font-weight: 700; }
 #camMsg .btn { margin-top: 12px; }
 .spinner { width: 46px; height: 46px; border: 5px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto; }
@@ -1266,6 +1293,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <div id="compassWidget" hidden>
       <div class="dial"><svg id="cwArrow" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3 39 30H21Z" fill="#d32f2f"/><path d="M30 57 21 30h18Z" fill="#9e9e9e"/><text x="30" y="20" font-size="9" font-weight="900" text-anchor="middle" fill="#fff">N</text></svg></div>
       <div class="cw-text"><b id="cwDeg">--&deg;</b><span id="cwMsg">Starting compass...</span></div>
+      <button id="cwSet" class="btn small" title="Set north by hand (Manual North)">Set north</button>
       <button id="cwClose" class="btn small" aria-label="Close compass">&#10005;</button>
     </div>
     <aside id="panel" hidden aria-label="Point details"></aside>
@@ -1276,10 +1304,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <div id="camera" hidden>
   <video id="camVideo" playsinline autoplay muted></video>
   <img id="camReview" hidden alt="Captured photo">
-  <div class="cam-top"><b id="camTitle">Photo</b><span class="res" id="camRes"></span><button id="camClose" class="btn">Close</button></div>
+  <div class="cam-top"><b id="camTitle">Photo</b><span class="res" id="camRes"></span><button id="camNorth" class="btn" title="Set north by hand (Manual North)">Set north</button><button id="camClose" class="btn">Close</button></div>
   <div id="camCompass" hidden>
     <div class="dial"><svg id="ccArrow" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3 39 30H21Z" fill="#ef5350"/><path d="M30 57 21 30h18Z" fill="#bdbdbd"/><text x="30" y="20" font-size="9" font-weight="900" text-anchor="middle" fill="#fff">N</text></svg></div>
-    <div><b id="ccDeg">--&deg;</b><span id="ccMsg">Starting compass...</span></div>
+    <div><em id="ccMode" hidden>MANUAL</em><b id="ccDeg">--&deg;</b><span id="ccMsg">Starting compass...</span></div>
   </div>
   <div class="cam-bottom" id="camLive">
     <button id="camSystem" class="btn">System camera</button>
@@ -1292,6 +1320,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <button id="camAccept" class="btn primary big">Accept</button>
   </div>
   <div id="camMsg" hidden></div>
+</div>
+
+<!-- Manual north (own layer above the camera) -->
+<div id="northSet" hidden>
+  <div class="ns-card" role="dialog" aria-modal="true" aria-labelledby="nsTitle">
+    <div class="ns-head"><b id="nsTitle">Set north (Manual North)</b><button id="nsClose" class="btn small" aria-label="Close">&#10005;</button></div>
+    <div class="ns-body">
+      <div class="ns-dialbox">
+        <div class="ns-top">Top edge of the photo<i>&#9660;</i></div>
+        <div id="nsDial" class="ns-dial" title="Drag to turn the dial">
+          <svg id="nsRose" viewBox="0 0 200 200" aria-hidden="true"></svg>
+          <div class="ns-center"><b id="nsDeg">0&deg;</b><span id="nsRefLbl">true</span></div>
+        </div>
+      </div>
+      <div class="ns-ctl">
+        <div class="hint">Turn the dial until its red <b>N</b> points to real north in the camera view (or on site / on the map). The value is the azimuth of the photo's top edge.</div>
+        <label class="fld"><span>Azimuth of the photo's top edge (&deg;)</span><input type="number" id="nsVal" min="0" max="359.9" step="0.1" inputmode="decimal"></label>
+        <div class="ns-steps" id="nsSteps">
+          <button class="btn small" data-step="-45">&minus;45</button><button class="btn small" data-step="-5">&minus;5</button><button class="btn small" data-step="-1">&minus;1</button>
+          <button class="btn small" data-step="1">+1</button><button class="btn small" data-step="5">+5</button><button class="btn small" data-step="45">+45</button>
+        </div>
+        <button id="nsUseCompass" class="btn small">Use compass</button>
+        <div class="seg" id="nsRef"><button data-ref="T">True north</button><button data-ref="M">Magnetic north</button></div>
+        <label class="check"><input type="checkbox" id="nsTrack"> Follow device rotation (gyro)</label>
+        <div class="row ns-foot"><button id="nsAuto" class="btn ghost">Back to auto compass</button><button id="nsApply" class="btn primary big">Use this north</button></div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="modalRoot"></div>
@@ -1370,7 +1426,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
     5. CRS (proj4)                14. Export (GeoJSON/CSV/ZIP/folder/HTML)
     6. Map, minimap, readout      15. Backup / import
     7. GPS (+ 7b. GPS averaging)  16. Settings dialog / About
-    8. Compass                    17. Misc (wake lock, network, SW, banners)
+    8. Compass (+ 8b. manual north) 17. Misc (wake lock, network, SW, banners)
     9. Points (management)        18. Init
    All points are stored in WGS84 lat/lon (full precision); every other CRS
    is computed on the fly with proj4 using locally defined projections.
@@ -1378,7 +1434,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.7.2' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.8.0' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -1407,6 +1463,10 @@ const ROLE_LABEL_TYPE = { manhole: { north: 'North facing Birds eye', wide: 'Wid
 const roleLabel = (type, role) => (ROLE_LABEL_TYPE[type] && ROLE_LABEL_TYPE[type][role]) || ROLE_LABEL[role] || role;
 /** Photos of this type/role get a red north arrow burned into the top-right corner. */
 const hasNorthArrow = (type, role) => type === 'manhole' && role === 'north';
+/** Where a photo's heading came from: 'sensor' (device compass), 'manual' (north set by hand, fixed),
+    'manual+gyro' (set by hand, then followed with the gyroscope). Old photos = sensor. */
+const headingSrc = ph => ph && ph.heading != null ? (ph.headingSource || 'sensor') : null;
+const HEADING_SRC_LABEL = { sensor: 'device compass', manual: 'manual north (fixed)', 'manual+gyro': 'manual north + gyro' };
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -1773,6 +1833,8 @@ const DEFAULTS = {
   colorTgcp: 'red', colorManhole: 'blue', colorGcp: 'green', colorOther: 'blue',
   allowDrag: true,
   photoMaxEdge: 4000, photoQuality: 0.92, exifSource: 'point', declination: 0,
+  // north for photo arrows: 'auto' = compass sensor, 'manual' = set by hand (manualNorth = azimuth of the photo's top edge)
+  northMode: 'auto', manualNorth: 0, manualRef: 'T', manualTrack: true, markManualArrow: false,
   theme: 'light', wakeLock: true, backupReminderMin: 60,
   minimapCollapsed: false, readoutCollapsed: false, visibleTypes: TYPE_ORDER.slice(), baseLayer: 'esri', schema: SCHEMA,
   maptilerKey: '', wayback: null, customTiles: []
@@ -2827,10 +2889,21 @@ const GpsAvg = {
    iOS: DeviceOrientationEvent.requestPermission() (must be called from a tap)
         and event.webkitCompassHeading (magnetic, tilt compensated).
    Android/Chrome: 'deviceorientationabsolute' (alpha/beta/gamma, earth frame).
-   heading = direction the user faces: back-camera direction when the device is
-   held upright, screen-top direction when it is held flat.                 */
+   heading = azimuth of the photo's / screen's TOP edge when the camera looks
+   down (plan view), or of the camera direction (+ image roll) when the device
+   is held upright (view). ONE continuous formula for every tilt and screen
+   rotation (the two cases meet at 45 deg tilt), so there is no jump.
+   iPad fix (v1.8.0): the old code only added the screen rotation while the
+   device lay flat (tilt threshold) -> 90 deg jump when the iPad was tilted to
+   photograph a manhole. screen.orientation.angle is also unreliable on iPadOS
+   (WebKit bug 254863), so window.orientation is used first.
+   Manual north: Settings.northMode = 'manual' -> heading = manualNorth, and
+   (manualTrack) follows the device rotation from the RELATIVE (gyro)
+   'deviceorientation' stream: heading = manualNorth + (rel - relBase).      */
+const norm360 = x => ((x % 360) + 360) % 360;
 const Compass = {
-  subs: new Set(), heading: null, permDenied: false, active: false, evName: null, supported: null, sx: 0, sy: 0, _h: null, _timer: null, _emit: null,
+  subs: new Set(), heading: null, permDenied: false, active: false, evNames: [], supported: null, sx: 0, sy: 0, _h: null, _timer: null, _emit: null,
+  sensorHeading: null, sensorOk: null, rel: null, relBase: null, anchoredThisRun: false,
   /** MUST be called synchronously inside a user gesture handler (iOS). */
   requestPermission() {
     try {
@@ -2840,61 +2913,132 @@ const Compass = {
     } catch (e) { return Promise.resolve(false); }
     return Promise.resolve(true);
   },
-  ref() { return Number(Settings.v.declination) ? 'T' : 'M'; },
+  isManual() { return Settings.v.northMode === 'manual'; },
+  /** Reference of the sensor heading: T when a declination correction is set. */
+  autoRef() { return Number(Settings.v.declination) ? 'T' : 'M'; },
+  /** Reference of the heading that is recorded / burned (EXIF GPSImgDirectionRef). */
+  ref() { return this.isManual() ? (Settings.v.manualRef === 'M' ? 'M' : 'T') : this.autoRef(); },
+  /** 'sensor' | 'manual' | 'manual+gyro' (stored with each photo). */
+  headingSource() {
+    if (!this.isManual()) return 'sensor';
+    return Settings.v.manualTrack && this.rel != null && this.relBase != null ? 'manual+gyro' : 'manual';
+  },
+  /** True when the heading follows the device (guidance "turn left/right" makes sense). */
+  tracksDevice() { return !this.isManual() || this.headingSource() === 'manual+gyro'; },
+  manualHeading() {
+    const base = Number(Settings.v.manualNorth) || 0;
+    if (!Settings.v.manualTrack || this.rel == null || this.relBase == null) return norm360(base);
+    return norm360(base + (this.rel - this.relBase));
+  },
+  /** Recompute the effective heading (no emit). */
+  refresh() {
+    if (this.isManual()) { this.heading = this.manualHeading(); this.supported = true; }
+    else { this.heading = this.sensorHeading; this.supported = this.sensorOk; }
+  },
+  update() { this.refresh(); this.emitNow(); },
+  /** Switch to manual north. v = azimuth of the photo's top edge right now. */
+  setManual(v, ref, track) {
+    const s = Settings.v;
+    s.northMode = 'manual'; s.manualNorth = Math.round(norm360(Number(v) || 0) * 10) / 10 % 360;
+    s.manualRef = ref === 'M' ? 'M' : 'T'; s.manualTrack = !!track;
+    Settings.save();
+    this.relBase = this.rel; // gyro anchor = now (null -> first relative event)
+    this.anchoredThisRun = true;
+    this.update();
+  },
+  setAuto() { Settings.v.northMode = 'auto'; Settings.save(); this.update(); },
+  /** Re-anchor after the manual value / tracking was changed elsewhere (settings). */
+  reanchor() { this.relBase = this.rel; if (this.isManual()) this.anchoredThisRun = true; this.update(); },
   subscribe(fn) {
     this.subs.add(fn);
     if (!this.active) this.startListening(); else fn(this.heading, this.supported);
     return () => { this.subs.delete(fn); if (!this.subs.size) this.stopListening(); };
   },
   startListening() {
-    this.heading = null; this.supported = null; this.sx = this.sy = 0;
-    if (!('DeviceOrientationEvent' in window)) { this.supported = false; this.emitNow(); return; }
-    this.evName = ('ondeviceorientationabsolute' in window) ? 'deviceorientationabsolute' : 'deviceorientation';
+    this.sensorHeading = null; this.sensorOk = null; this.sx = this.sy = 0;
+    this.rel = null; this.relBase = null; this.anchoredThisRun = false;
+    this.refresh();
+    if (!('DeviceOrientationEvent' in window)) { this.sensorOk = false; this.update(); return; }
+    // absolute stream (Android) for the sensor heading + relative stream (gyro) for manual tracking.
+    // iOS has no 'deviceorientationabsolute': one 'deviceorientation' stream carries both.
+    this.evNames = ('ondeviceorientationabsolute' in window) ? ['deviceorientationabsolute', 'deviceorientation'] : ['deviceorientation'];
     this._h = e => this.onEvent(e);
-    try { window.addEventListener(this.evName, this._h, true); this.active = true; }
-    catch (e) { this.supported = false; this.emitNow(); return; }
+    try { for (const n of this.evNames) window.addEventListener(n, this._h, true); this.active = true; }
+    catch (e) { this.sensorOk = false; this.update(); return; }
     this._emit = rafThrottle(() => this.emitNow());
     clearTimeout(this._timer);
-    this._timer = setTimeout(() => { if (this.heading == null) { this.supported = false; this.emitNow(); } }, 3500);
+    // no sensor reading -> "not supported" (manual north keeps working: refresh() keeps supported=true)
+    this._timer = setTimeout(() => { if (this.sensorHeading == null) { this.sensorOk = false; this.update(); } }, 3500);
+    if (this.isManual()) this.emitNow();
   },
   stopListening() {
-    if (this._h) window.removeEventListener(this.evName, this._h, true);
+    if (this._h) for (const n of this.evNames) window.removeEventListener(n, this._h, true);
     this._h = null; this.active = false; clearTimeout(this._timer);
   },
+  /** W3C screen angle (0/90/180/270). iPadOS reports screen.orientation.angle wrongly
+      (90 for an upright iPad, 90/270 swapped in landscape - WebKit bug 254863), so
+      window.orientation (-90/0/90/180, correct on iOS and Android) is preferred. */
   screenAngle() {
-    try { if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle; } catch (_) { }
-    return typeof window.orientation === 'number' ? window.orientation : 0;
+    try { if (typeof window.orientation === 'number' && isFinite(window.orientation)) return norm360(window.orientation); } catch (_) { }
+    try { if (screen.orientation && typeof screen.orientation.angle === 'number') return norm360(screen.orientation.angle); } catch (_) { }
+    return 0;
   },
-  /** Heading of the user's "forward" direction from Euler angles (W3C formulas). */
-  fromEuler(alpha, beta, gamma) {
-    const d = Math.PI / 180, a = alpha * d, b = (beta || 0) * d, g = (gamma || 0) * d;
+  /** iOS: absolute alpha from webkitCompassHeading (inverse of the yaw "twist" of the
+      ZXY rotation), so iOS and Android use the same fromEuler() below. */
+  alphaFromWebkit(wk, beta, gamma) {
+    const d = Math.PI / 180, b = (beta || 0) * d / 2, g = (gamma || 0) * d / 2;
+    return norm360(360 - wk - 2 * Math.atan2(Math.sin(b) * Math.sin(g), Math.cos(b) * Math.cos(g)) / d);
+  },
+  /** Heading of the photo's "up" direction from Euler angles (W3C, device -> earth ENU).
+      plan (camera looks down): azimuth of the screen's top edge;
+      view (device upright): camera azimuth - roll of the image. Continuous (blended at 45 deg). */
+  fromEuler(alpha, beta, gamma, scr) {
+    if (scr == null) scr = this.screenAngle();
+    const d = Math.PI / 180, a = (alpha || 0) * d, b = (beta || 0) * d, g = (gamma || 0) * d, r = scr * d;
     const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
-    const tiltZ = cB * cG; // 1 = lying flat (screen up), 0 = upright
-    let fx, fy;
-    if (tiltZ > 0.5) { // flat-ish: use screen "up" direction (depends on screen rotation)
-      const r = this.screenAngle() * d;
-      const X = [cA * cG - sA * sB * sG, sA * cG + cA * sB * sG], Y = [-sA * cB, cA * cB];
-      fx = Math.cos(r) * Y[0] + Math.sin(r) * X[0]; fy = Math.cos(r) * Y[1] + Math.sin(r) * X[1];
-    } else { // upright: direction the rear camera points (-Z axis)
-      fx = -(cA * sG + sA * sB * cG); fy = -(sA * sG - cA * sB * cG);
-    }
-    return (Math.atan2(fx, fy) / d + 360) % 360;
+    const X = [cA * cG - sA * sB * sG, sA * cG + cA * sB * sG, -cB * sG];
+    const Y = [-sA * cB, cA * cB, sB];
+    const Z = [cA * sG + sA * sB * cG, sA * sG - cA * sB * cG, cB * cG];
+    const cr = Math.cos(r), sr = Math.sin(r);
+    const up = [0, 1, 2].map(i => Y[i] * cr + X[i] * sr), right = [0, 1, 2].map(i => X[i] * cr - Y[i] * sr);
+    const cam = [-Z[0], -Z[1], -Z[2]];
+    const hu = Math.hypot(up[0], up[1]), hc = Math.hypot(cam[0], cam[1]);
+    const plan = Math.atan2(up[0], up[1]) / d;
+    // view: camera azimuth MINUS the image roll (world-up appears at +roll clockwise in the
+    // image and the arrow is drawn at -heading; with "+roll" plan and view drift apart with
+    // roll and the heading jumped up to ~100 deg at the 45 deg switch).
+    const view = (Math.atan2(cam[0], cam[1]) - Math.atan2(right[2], up[2])) / d;
+    // Without roll plan == view at 45 deg tilt. With roll a small perspective gap remains
+    // (< ~15 deg at 45 deg roll) -> blend over a narrow band (about +-4 deg of tilt) so the
+    // heading never jumps. w = 1: plan (camera looks down), w = 0: view (device upright).
+    const w = Math.min(1, Math.max(0, (hu - hc) / 0.2 + 0.5));
+    if (w >= 1) return norm360(plan);
+    if (w <= 0) return norm360(view);
+    return norm360(view + w * ((((plan - view) % 360) + 540) % 360 - 180));
   },
   onEvent(e) {
+    // relative stream (gyro): only differences are used (manual north tracking, dial panel)
+    let relEv = false;
+    if (e.type === 'deviceorientation' && e.alpha != null) {
+      relEv = true;
+      this.rel = this.fromEuler(e.alpha, e.beta, e.gamma);
+      if (this.relBase == null) this.relBase = this.rel;
+    }
     let hdg = null;
     if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading) && e.webkitCompassHeading >= 0) {
-      hdg = e.webkitCompassHeading;
-      const tiltZ = Math.cos((e.beta || 0) * Math.PI / 180) * Math.cos((e.gamma || 0) * Math.PI / 180);
-      if (tiltZ > 0.5) hdg += this.screenAngle();
+      hdg = this.fromEuler(this.alphaFromWebkit(e.webkitCompassHeading, e.beta, e.gamma), e.beta, e.gamma);
     } else if (e.alpha != null && (e.type === 'deviceorientationabsolute' || e.absolute === true)) {
       hdg = this.fromEuler(e.alpha, e.beta, e.gamma);
-    } else return;
-    hdg = (hdg + (Number(Settings.v.declination) || 0) + 720) % 360;
-    // low-pass filter on the unit circle (no jump at 0/360)
-    const r = hdg * Math.PI / 180, k = this.heading == null ? 1 : 0.3;
-    this.sx = this.sx * (1 - k) + Math.sin(r) * k; this.sy = this.sy * (1 - k) + Math.cos(r) * k;
-    this.heading = (Math.atan2(this.sx, this.sy) * 180 / Math.PI + 360) % 360;
-    this.supported = true;
+    }
+    if (hdg != null) {
+      hdg = norm360(hdg + (Number(Settings.v.declination) || 0));
+      // low-pass filter on the unit circle (no jump at 0/360)
+      const r = hdg * Math.PI / 180, k = this.sensorHeading == null ? 1 : 0.3;
+      this.sx = this.sx * (1 - k) + Math.sin(r) * k; this.sy = this.sy * (1 - k) + Math.cos(r) * k;
+      this.sensorHeading = norm360(Math.atan2(this.sx, this.sy) * 180 / Math.PI);
+      this.sensorOk = true;
+    } else if (!relEv) return;
+    this.refresh();
     this._emit && this._emit();
   },
   emitNow() { for (const fn of this.subs) { try { fn(this.heading, this.supported); } catch (e) { console.error(e); } } },
@@ -2913,14 +3057,124 @@ const NorthWidget = {
     Compass.permDenied = !(await permP); // keep listening anyway
     if (this.unsub) return;
     this.unsub = Compass.subscribe((hd, sup) => {
-      if (sup === false) { $('#cwDeg').textContent = 'n/a'; $('#cwMsg').textContent = Compass.permDenied ? 'Compass permission denied (allow motion sensors in the site settings).' : 'No compass sensor available on this device/browser.'; return; }
+      if (sup === false) { $('#cwDeg').textContent = 'n/a'; $('#cwMsg').textContent = Compass.permDenied ? 'Compass permission denied (allow motion sensors in the site settings) - or use Set north.' : 'No compass sensor available on this device/browser - use Set north.'; return; }
       if (hd == null) return;
       $('#cwArrow').style.transform = `rotate(${-hd}deg)`;
-      $('#cwDeg').textContent = Math.round(hd) + '° ' + Compass.ref();
-      $('#cwMsg').textContent = 'Red arrow points to North. Map stays north-up.';
+      $('#cwDeg').textContent = Math.round(hd) + '° ' + Compass.ref() + (Compass.isManual() ? ' MAN' : '');
+      $('#cwMsg').textContent = Compass.isManual()
+        ? (Compass.headingSource() === 'manual+gyro' ? 'Manual north + gyro. Red arrow points to North.' : 'Manual north (fixed). Use Set north to change it.')
+        : 'Red arrow points to North. Map stays north-up.';
     });
   },
   close() { if (this.unsub) this.unsub(); this.unsub = null; $('#compassWidget').hidden = true; $('#tbNorth').classList.remove('on'); }
+};
+
+/* === 8b. Manual north panel ===============================================
+   Own position:fixed layer (z-index 6000) ABOVE the camera (5000), toasts (4000)
+   and modals (3000) - a modal would open hidden behind the camera.
+   value = azimuth of the photo's TOP edge (the same quantity as Compass.heading),
+   so the burned arrow (drawn at -heading) needs no change. The rose is drawn
+   rotated by -value: its red N points to north as seen in the photo/preview.
+   With "follow device rotation" the draft value also follows the gyro while the
+   panel is open (anchor = value + rel at the last edit).                    */
+const NorthSet = {
+  isOpen: false, built: false, val: 0, anchorRel: null, ref: 'T', track: true, unsub: null, drag: null, onDone: null, from: null,
+  /** Call from a tap. opts: { from: 'camera'|'map'|'settings', onDone() } */
+  show(opts = {}) {
+    const permP = Compass.requestPermission(); // synchronously inside the tap (iOS)
+    if (!this.built) this.build();
+    this.from = opts.from || null; this.onDone = opts.onDone || null;
+    const s = Settings.v, man = Compass.isManual();
+    const start = man ? (Compass.heading != null ? Compass.heading : Number(s.manualNorth) || 0)
+      : (Compass.sensorHeading != null ? Compass.sensorHeading : Number(s.manualNorth) || 0);
+    this.ref = man ? (s.manualRef === 'M' ? 'M' : 'T') : (Compass.sensorHeading != null ? Compass.autoRef() : (s.manualRef === 'M' ? 'M' : 'T'));
+    this.track = s.manualTrack !== false;
+    this.setVal(start);
+    const L = $('#northSet'); L.classList.toggle('cam', this.from === 'camera'); L.hidden = false; this.isOpen = true;
+    $('#nsAuto').hidden = !man;
+    this.render();
+    permP.then(ok => {
+      if (!this.isOpen) return;
+      if (!ok) Compass.permDenied = true;
+      if (!this.unsub) this.unsub = Compass.subscribe(() => this.render());
+    });
+  },
+  close() {
+    if (this.unsub) { const u = this.unsub; this.unsub = null; u(); }
+    this.isOpen = false; this.drag = null; $('#northSet').hidden = true;
+  },
+  /** Current draft value (follows the gyro when tracking is on). */
+  cur() {
+    if (this.track && Compass.rel != null && this.anchorRel != null) return norm360(this.val + (Compass.rel - this.anchorRel));
+    return this.val;
+  },
+  setVal(v) { this.val = Math.round(norm360(Number(v) || 0) * 10) / 10 % 360; this.anchorRel = Compass.rel; this.render(); },
+  render() {
+    if (!this.built) return;
+    if (this.anchorRel == null && Compass.rel != null) this.anchorRel = Compass.rel; // gyro arrived while open
+    const v = this.cur();
+    $('#nsRose').style.transform = `rotate(${-v}deg)`;
+    $('#nsDeg').textContent = Math.round(v) % 360 + '°';
+    $('#nsRefLbl').textContent = this.ref === 'M' ? 'magnetic' : 'true';
+    const inp = $('#nsVal'); if (document.activeElement !== inp) inp.value = (Math.round(v * 10) / 10 % 360).toFixed(1);
+    $$('#nsRef button').forEach(b => b.classList.toggle('on', b.dataset.ref === this.ref));
+    $('#nsTrack').checked = this.track;
+    const sh = Compass.sensorHeading, ub = $('#nsUseCompass');
+    ub.textContent = sh != null ? `Use compass (${Math.round(sh) % 360}° ${Compass.autoRef()})` : 'Use compass (no reading)';
+    ub.disabled = sh == null;
+  },
+  /** Pointer angle around the dial centre, clockwise from the top (deg), or null near the centre. */
+  angle(e) {
+    const r = $('#nsDial').getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(dx, dy) < 8) return null;
+    return Math.atan2(dx, -dy) * 180 / Math.PI;
+  },
+  build() {
+    // rose: ticks every 5 deg, labels every 30 deg (generated once)
+    const ns = 'http://www.w3.org/2000/svg', svg = $('#nsRose');
+    const add = (tag, at, txt) => { const el = document.createElementNS(ns, tag); for (const k in at) el.setAttribute(k, at[k]); if (txt != null) el.textContent = txt; svg.append(el); return el; };
+    add('circle', { cx: 100, cy: 100, r: 97, class: 'ns-ring' });
+    for (let a = 0; a < 360; a += 5) {
+      const big = a % 30 === 0, r1 = big ? 80 : 88, t = a * Math.PI / 180;
+      add('line', { x1: 100 + 96 * Math.sin(t), y1: 100 - 96 * Math.cos(t), x2: 100 + r1 * Math.sin(t), y2: 100 - r1 * Math.cos(t), class: big ? 'ns-tk big' : 'ns-tk' });
+    }
+    for (const [a, l] of [[0, 'N'], [90, 'E'], [180, 'S'], [270, 'W'], [30, '30'], [60, '60'], [120, '120'], [150, '150'], [210, '210'], [240, '240'], [300, '300'], [330, '330']]) {
+      const t = a * Math.PI / 180, big = l.length === 1;
+      add('text', { x: 100 + 66 * Math.sin(t), y: 100 - 66 * Math.cos(t), class: 'ns-lb' + (big ? ' big' : '') + (l === 'N' ? ' n' : ''), transform: `rotate(${a} ${100 + 66 * Math.sin(t)} ${100 - 66 * Math.cos(t)})` }, l);
+    }
+    add('path', { d: 'M100 4 L111 30 L89 30 Z', class: 'ns-n' });
+    const dial = $('#nsDial');
+    dial.addEventListener('pointerdown', e => {
+      const a = this.angle(e); if (a == null) return;
+      this.drag = { id: e.pointerId, a0: a, v0: this.cur() };
+      try { dial.setPointerCapture(e.pointerId); } catch (_) { }
+      e.preventDefault();
+    });
+    dial.addEventListener('pointermove', e => {
+      const d = this.drag; if (!d || d.id !== e.pointerId) return;
+      const a = this.angle(e); if (a == null) return;
+      this.setVal(d.v0 - (a - d.a0)); // relative drag: the rose follows the finger, no jump on touch
+      e.preventDefault();
+    });
+    const end = e => { if (this.drag && this.drag.id === e.pointerId) this.drag = null; };
+    dial.addEventListener('pointerup', end); dial.addEventListener('pointercancel', end);
+    $('#nsVal').addEventListener('input', e => { const n = parseFloat(e.target.value); if (isFinite(n)) { this.val = Math.round(norm360(n) * 10) / 10 % 360; this.anchorRel = Compass.rel; this.render(); } });
+    $('#nsVal').addEventListener('change', e => { const n = parseFloat(e.target.value); this.setVal(isFinite(n) ? n : this.cur()); e.target.value = this.val.toFixed(1); });
+    $$('#nsSteps button').forEach(b => b.onclick = () => this.setVal(this.cur() + Number(b.dataset.step)));
+    $('#nsUseCompass').onclick = () => { if (Compass.sensorHeading == null) return; this.ref = Compass.autoRef(); this.setVal(Compass.sensorHeading); };
+    $$('#nsRef button').forEach(b => b.onclick = () => { this.ref = b.dataset.ref === 'M' ? 'M' : 'T'; this.render(); });
+    $('#nsTrack').addEventListener('change', e => { const v = this.cur(); this.track = e.target.checked; this.setVal(v); });
+    $('#nsClose').onclick = () => this.close();
+    $('#nsAuto').onclick = () => { const done = this.onDone; this.close(); Compass.setAuto(); UI.toast('North: auto compass (device sensor).', { timeout: 2500 }); if (done) done(); };
+    $('#nsApply').onclick = () => {
+      const v = this.cur(), done = this.onDone;
+      Compass.setManual(v, this.ref, this.track);
+      this.close();
+      UI.toast(`Manual north set: photo top edge = ${Settings.v.manualNorth.toFixed(1)}° ${Settings.v.manualRef}${Settings.v.manualTrack ? ' (follows the gyro)' : ' (fixed)'}.`, { type: 'ok', timeout: 3500 });
+      if (done) done();
+    };
+    this.built = true;
+  }
 };
 
 /* === 9. Points (management, markers, add flow) ========================== */
@@ -3364,7 +3618,8 @@ const Panel = {
         let hd = null;
         if (ph.heading != null) {
           const ok = role !== 'north' || Math.abs(Compass.deltaNorth(ph.heading)) <= 10;
-          hd = h('span', { class: 'hd ' + (role === 'north' ? (ok ? 'ok' : 'bad') : '') }, Math.round(ph.heading) + '°' + (ph.headingRef || ''));
+          const man = headingSrc(ph) !== 'sensor';
+          hd = h('span', { class: 'hd ' + (role === 'north' ? (ok ? 'ok' : 'bad') : ''), title: 'Heading: ' + HEADING_SRC_LABEL[headingSrc(ph)] }, Math.round(ph.heading) + '°' + (ph.headingRef || '') + (man ? ' MAN' : ''));
         }
         thumbs.append(h('button', { class: 'thumb', title: 'View / retake / delete', onclick: () => this.viewPhoto(p.id, ph.id) }, img, hd, h('span', { class: 'fn' }, names.get(ph.id))));
       }
@@ -3455,7 +3710,8 @@ const Panel = {
         h('dt', {}, 'Size'), h('dd', {}, `${ph.width}×${ph.height} px, ${fmtBytes(rec.blob.size)}`),
         h('dt', {}, 'Captured'), h('dd', {}, fmtDateTime(ph.captured) + ' (' + (ph.source === 'file' ? 'system camera / file' : 'in-app camera') + ')'),
         h('dt', {}, 'Heading'), h('dd', {}, ph.heading != null ? `${ph.heading.toFixed(1)}° ${ph.headingRef === 'T' ? 'true' : 'magnetic'}` + (ph.role === 'north' ? (Math.abs(dn) <= 10 ? ' - facing North ✔' : ` - ${Math.round(Math.abs(dn))}° off North ⚠`) : '') : 'not recorded'),
-        h('dt', {}, 'North arrow'), h('dd', {}, hasNorthArrow(p.type, ph.role) ? (ph.northArrow ? 'burned into the photo (top-right)' : 'not added (no compass heading)') : 'no (not used for this photo type)'),
+        h('dt', {}, 'Heading source'), h('dd', {}, ph.heading != null ? HEADING_SRC_LABEL[headingSrc(ph)] || headingSrc(ph) : '-'),
+        h('dt', {}, 'North arrow'), h('dd', {}, hasNorthArrow(p.type, ph.role) ? (ph.northArrow ? 'burned into the photo (top-right' + (headingSrc(ph) !== 'sensor' ? ', from manual north' : '') + ')' : 'not added (no compass heading)') : 'no (not used for this photo type)'),
         h('dt', {}, 'Device GPS'), h('dd', {}, ph.device ? `${ph.device.lat.toFixed(7)}, ${ph.device.lon.toFixed(7)} ±${(ph.device.acc || 0).toFixed(1)} m` : 'not available')));
     UI.modal({
       title: `${p.code} - ${roleLabel(p.type, ph.role)}`, wide: true, body, onClose: () => URL.revokeObjectURL(url),
@@ -3480,7 +3736,7 @@ const Camera = {
       const cc = $('#camCompass');
       cc.classList.toggle('small', opts.role !== 'north'); cc.classList.remove('ok');
       cc.hidden = opts.role !== 'north';
-      $('#ccDeg').textContent = '--°'; $('#ccMsg').textContent = 'Starting compass...';
+      $('#ccDeg').textContent = '--°'; $('#ccMsg').textContent = 'Starting compass...'; $('#ccMode').hidden = true;
       (opts.permP || Promise.resolve(true)).then(ok => {
         if (!this.done) return;
         Compass.permDenied = !ok; // still listen: some browsers deliver events anyway
@@ -3521,11 +3777,17 @@ const Camera = {
   /** <input type=file capture> fallback (also offers the native camera's full resolution). */
   system() {
     const inp = $('#fileCam'); inp.value = '';
-    inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) { this.msg(null); this.review(f, 'file', Compass.heading, null); } };
+    inp.onchange = () => { const f = inp.files && inp.files[0]; if (f) { this.msg(null); this.review(f, 'file', Compass.heading, null, { headingSource: Compass.headingSource(), headingRef: Compass.ref() }); } };
     inp.click();
   },
   async shutter() {
     const heading = Compass.heading;
+    // read at the shutter moment, like the heading
+    const v0 = $('#camVideo');
+    const extra = { headingSource: Compass.headingSource(), headingRef: Compass.ref(),
+      // iPadOS sometimes delivers a portrait camera frame in a landscape UI (or the reverse):
+      // the scene lies sideways in the photo and the SENSOR heading is then 90 deg off.
+      frameMismatch: !!(v0.videoWidth && v0.videoHeight && innerWidth !== innerHeight && (v0.videoWidth > v0.videoHeight) !== (innerWidth > innerHeight)) };
     const fix = GPS.fix && !GPS.isStale() ? Object.assign({}, GPS.fix) : null;
     $('#camShutter').disabled = true; this.msg('<div class="spinner"></div><br>Capturing...');
     let blob = null;
@@ -3545,7 +3807,7 @@ const Camera = {
     if (!blob) blob = await this.grabFrame();
     this.msg(null);
     if (!blob) { UI.toast('Capture failed. Try again or use the system camera.', { type: 'error' }); $('#camShutter').disabled = false; return; }
-    this.review(blob, 'camera', heading, fix);
+    this.review(blob, 'camera', heading, fix, extra);
   },
   grabFrame() {
     const v = $('#camVideo'); if (!v.videoWidth) return Promise.resolve(null);
@@ -3553,10 +3815,11 @@ const Camera = {
     c.getContext('2d').drawImage(v, 0, 0);
     return new Promise(r => c.toBlob(b => r(b), 'image/jpeg', 0.95));
   },
-  async review(blob, source, heading, fix) {
+  async review(blob, source, heading, fix, extra = {}) {
     const token = (this._reviewToken = (this._reviewToken || 0) + 1);
+    const hsrc = heading == null ? null : (extra.headingSource || 'sensor'), manual = !!hsrc && hsrc !== 'sensor';
     this.result = {
-      blob, source, heading: heading == null ? null : heading, headingRef: Compass.ref(),
+      blob, source, heading: heading == null ? null : heading, headingRef: extra.headingRef || Compass.ref(), headingSource: hsrc,
       device: fix || (GPS.fix && !GPS.isStale() ? Object.assign({}, GPS.fix) : null), captured: new Date().toISOString(), northArrow: false
     };
     const acc = $('#camAccept'); acc.textContent = 'Accept'; acc.disabled = false;
@@ -3567,9 +3830,10 @@ const Camera = {
       if (source === 'camera' && heading != null) {
         acc.disabled = true; $('#camReviewInfo').textContent = 'Adding north arrow...';
         try {
-          const burned = await NorthArrow.burn(blob, heading);
+          const burned = await NorthArrow.burn(blob, heading, { mark: manual && !!Settings.v.markManualArrow });
           if (token !== this._reviewToken) return; // retaken meanwhile
-          this.result.blob = blob = burned; this.result.northArrow = true; arrowNote = ' North arrow added (top-right).';
+          this.result.blob = blob = burned; this.result.northArrow = true;
+          arrowNote = manual ? ` North arrow added (top-right) from MANUAL north${hsrc === 'manual+gyro' ? ' + gyro' : ''}.` : ' North arrow added (top-right).';
         } catch (e) { arrowNote = ' Could not draw the north arrow: ' + errMsg(e); }
         acc.disabled = false;
       } else {
@@ -3586,6 +3850,10 @@ const Camera = {
       if (heading != null) { const dn = Compass.deltaNorth(heading); info = Math.abs(dn) <= 10 ? `\u2714 Heading ${Math.round(heading)}\u00b0 - facing North.` : `Heading ${Math.round(heading)}\u00b0 (${Math.round(Math.abs(dn))}\u00b0 off North).`; }
       else info = '';
     } else if (heading != null) info = `Heading ${Math.round(heading)}\u00b0. Accept or Retake.`;
+    if (manual && heading != null) info = info.replace('Heading', 'Manual heading');
+    if (source === 'camera' && extra.frameMismatch) arrowNote += manual
+      ? ' Note: camera frame and screen orientation differ (portrait/landscape); manual north was aligned on the preview, so it is not affected.'
+      : ' \u26a0 Camera frame and screen orientation differ (portrait/landscape): the compass heading may be 90\u00b0 off. Check the arrow, or use Set north (manual north is aligned on the preview and is not affected) and Retake.';
     $('#camReviewInfo').textContent = (info + arrowNote).trim();
   },
   retake() {
@@ -3612,12 +3880,20 @@ const Camera = {
     }
     if (hd == null) return;
     cc.hidden = false;
+    const man = Compass.isManual(), src = Compass.headingSource(), mode = $('#ccMode');
+    mode.hidden = !man; mode.textContent = src === 'manual+gyro' ? 'MANUAL +gyro' : 'MANUAL fixed';
     $('#ccArrow').style.transform = `rotate(${-hd}deg)`;
-    $('#ccDeg').textContent = Math.round(hd) + '°' + (Compass.ref() === 'T' ? ' T' : ' M');
-    if (north) {
-      const dn = Compass.deltaNorth(hd), ok = Math.abs(dn) <= 10;
+    $('#ccDeg').textContent = Math.round(hd) % 360 + '°' + (Compass.ref() === 'T' ? ' T' : ' M');
+    const dn = Compass.deltaNorth(hd), ok = Math.abs(dn) <= 10;
+    if (man && !Compass.anchoredThisRun) {
+      cc.classList.toggle('ok', north && ok);
+      $('#ccMsg').textContent = src === 'manual+gyro' || Settings.v.manualTrack ? 'Manual north from earlier - tap Set north to re-align' : `Manual north: photo top = ${Math.round(hd) % 360}° (fixed)`;
+    } else if (north && Compass.tracksDevice()) { // turn guidance only while the heading follows the device
       cc.classList.toggle('ok', ok);
       $('#ccMsg').textContent = ok ? '✔ Facing North' : (dn > 0 ? `↺ Turn LEFT ${Math.round(dn)}°` : `↻ Turn RIGHT ${Math.round(-dn)}°`);
+    } else if (man) {
+      cc.classList.toggle('ok', north && ok);
+      $('#ccMsg').textContent = 'Manual north (fixed) - Set north to change';
     } else $('#ccMsg').textContent = 'Heading';
   }
 };
@@ -3625,11 +3901,12 @@ const Camera = {
 /**
  * Red north arrow (arrow + upright "N") burned into the top-right corner of a photo.
  * heading = compass heading of the image's "up" direction at the shutter moment (screen
- * rotation already applied by Compass), so true/magnetic north in the image is at -heading.
+ * rotation already applied by Compass) or the hand-set Manual North value (same quantity),
+ * so true/magnetic north in the image is at -heading.
  * Size scales with the photo; thin white outline keeps it readable on light and dark ground.
  */
 const NorthArrow = {
-  draw(ctx, w, h, heading) {
+  draw(ctx, w, h, heading, opts = {}) {
     const m = Math.min(w, h), S = Math.max(24, Math.round(m * 0.09)), pad = Math.round(m * 0.025);
     const cx = w - pad - S / 2, cy = pad + S / 2;
     ctx.save();
@@ -3645,15 +3922,20 @@ const NorthArrow = {
     ctx.lineWidth = Math.max(2, S * 0.1); ctx.strokeStyle = '#fff'; ctx.fillStyle = '#e53935';
     const ty = cy + S / 2 + S * 0.08;
     ctx.strokeText('N', cx, ty); ctx.fillText('N', cx, ty);
+    if (opts.mark) { // optional small "MAN" = arrow from manual north (Settings.markManualArrow)
+      ctx.font = `800 ${Math.max(9, Math.round(S * 0.22))}px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif`;
+      ctx.lineWidth = Math.max(1.5, S * 0.05);
+      const my = ty + S * 0.56; ctx.strokeText('MAN', cx, my); ctx.fillText('MAN', cx, my);
+    }
     ctx.restore();
     return { cx, cy, S };
   },
-  async burn(blob, heading) {
+  async burn(blob, heading, opts = {}) {
     const src = await Photos.decode(blob);
     const w = src.naturalWidth || src.width, ht = src.naturalHeight || src.height;
     const c = document.createElement('canvas'); c.width = w; c.height = ht;
     const ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0, w, ht); if (src.close) src.close();
-    this.draw(ctx, w, ht, heading);
+    this.draw(ctx, w, ht, heading, opts);
     const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
     c.width = c.height = 0;
     if (!out) throw new Error('Could not encode the photo.');
@@ -3680,6 +3962,7 @@ const Photos = {
     const proc = await this.process(res.blob);
     const dev = res.device ? { lat: res.device.lat, lon: res.device.lon, alt: res.device.alt == null ? null : res.device.alt, acc: res.device.acc, ts: res.device.ts } : null;
     const meta = { role, captured: res.captured, heading: res.heading == null ? null : +res.heading.toFixed(1), headingRef: res.headingRef,
+      headingSource: res.heading == null ? null : (res.headingSource || 'sensor'),
       device: dev, width: proc.width, height: proc.height, size: proc.blob.size, source: res.source, northArrow: !!res.northArrow };
     let ph = replaceId ? p.photos.find(x => x.id === replaceId) : null;
     if (ph) Object.assign(ph, meta);
@@ -3758,7 +4041,7 @@ const Photos = {
     const acc = dev ? ph.device.acc : (fromGps ? p.accuracy : null);
     const crs = CRS.current(), xy = crs.geographic ? null : CRS.fwd(p.lat, p.lon, crs);
     const comment = JSON.stringify({ point: toAscii(p.code), type: TYPES[p.type].label, role: ph.role, file: name, coord_source: dev ? 'device_gps_at_capture' : 'point',
-      crs: crs.epsg || toAscii(crs.name), e: xy ? +xy.x.toFixed(3) : null, n: xy ? +xy.y.toFixed(3) : null, heading_deg: ph.heading, heading_ref: ph.headingRef || null });
+      crs: crs.epsg || toAscii(crs.name), e: xy ? +xy.x.toFixed(3) : null, n: xy ? +xy.y.toFixed(3) : null, heading_deg: ph.heading, heading_ref: ph.headingRef || null, heading_source: headingSrc(ph) });
     return Exif.write(rec.blob, { lat, lon, alt, acc, heading: ph.heading, headingRef: ph.headingRef, date: new Date(ph.captured || p.created),
       desc: `${toAscii(p.code)} ${ph.role}`, comment, w: ph.width, h: ph.height });
   }
@@ -5423,7 +5706,7 @@ const Exporter = {
       let xy = null, cg = null;
       try { if (crs.geographic) { const g = CRS.fwd(p.lat, p.lon, crs); cg = { lat: CRS.fmtAngle(g.y, true), lon: CRS.fmtAngle(g.x, false) }; } else xy = CRS.fwd(p.lat, p.lon, crs); } catch (_) { }
       const photos = p.photos.slice().sort((a, b) => a.role.localeCompare(b.role) || a.seq - b.seq).map(ph => ({
-        id: ph.id, file: names.get(ph.id), role: ph.role, heading_deg: ph.heading, heading_ref: ph.headingRef || null,
+        id: ph.id, file: names.get(ph.id), role: ph.role, heading_deg: ph.heading, heading_ref: ph.headingRef || null, heading_source: headingSrc(ph),
         captured: ph.captured, width: ph.width, height: ph.height, source: ph.source, north_arrow: !!ph.northArrow,
         device_gps: ph.device ? { lat: ph.device.lat, lon: ph.device.lon, accuracy_m: ph.device.acc, alt_m: ph.device.alt } : null
       }));
@@ -5455,7 +5738,7 @@ const Exporter = {
           accuracy_m: r.p.accuracy, alt_m: r.p.alt, created: r.p.created, updated: r.p.updated, position_source: r.p.position_source,
           ...Exporter.avgFields(r.p), gps_averaging: r.p.averaging || undefined,
           photo_count: r.photos.length, photo_files: r.photos.map(x => x.file).join(';'), photos_missing: r.missing.join(';'),
-          heading_deg: r.north ? r.north.heading_deg : null, heading_ref: r.north ? r.north.heading_ref : null,
+          heading_deg: r.north ? r.north.heading_deg : null, heading_ref: r.north ? r.north.heading_ref : null, heading_source: r.north ? r.north.heading_source : null,
           photos: r.photos.map(x => Object.assign({}, x, { id: undefined })),
           source_properties: r.p.props || undefined
         }
@@ -5466,7 +5749,7 @@ const Exporter = {
     const crs = CRS.current();
     const q = v => { if (v == null) return ''; const s = String(v); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const cols = ['number', 'type', 'color', 'lat', 'lon', ...(crs.geographic ? ['crs_lat', 'crs_lon'] : ['easting', 'northing']), 'crs', 'zone', 'accuracy_m', 'alt_m',
-      'position_source', ...AVG_FIELDS, 'created', 'photo_files', 'photos_missing', 'heading_deg', 'heading_ref', 'note'];
+      'position_source', ...AVG_FIELDS, 'created', 'photo_files', 'photos_missing', 'heading_deg', 'heading_ref', 'heading_source', 'note'];
     const lines = [
       `# Prepared by ${creditLine()}`,
       `# Project: ${Settings.v.projectName} | Exported: ${fmtDateTime(new Date().toISOString())} | CRS: ${crs.name}${crs.epsg ? ' (' + crs.epsg + ')' : ''}${crs.zone ? ' ' + crs.zone : ''} | lat/lon = WGS84 decimal degrees | axis order ${crs.geographic ? 'lat, lon' : 'E, N'}`,
@@ -5478,7 +5761,7 @@ const Exporter = {
         easting: r.xy ? r.xy.x.toFixed(3) : '', northing: r.xy ? r.xy.y.toFixed(3) : '', crs_lat: r.cg ? r.cg.lat : '', crs_lon: r.cg ? r.cg.lon : '',
         crs: crs.epsg || crs.name, zone: crs.zone || '', accuracy_m: r.p.accuracy, alt_m: r.p.alt == null ? '' : r.p.alt.toFixed(2),
         position_source: r.p.position_source, ...this.avgFields(r.p), created: r.p.created, photo_files: r.photos.map(x => x.file).join(';'), photos_missing: r.missing.join(';'),
-        heading_deg: r.north && r.north.heading_deg != null ? r.north.heading_deg : '', heading_ref: r.north ? r.north.heading_ref || '' : '', note: r.p.note || ''
+        heading_deg: r.north && r.north.heading_deg != null ? r.north.heading_deg : '', heading_ref: r.north ? r.north.heading_ref || '' : '', heading_source: r.north ? r.north.heading_source || '' : '', note: r.p.note || ''
       };
       lines.push(cols.map(c => q(v[c])).join(','));
     }
@@ -5557,7 +5840,9 @@ const Exporter = {
       '',
       'EXIF',
       `  GPS position: ${Settings.v.exifSource === 'device' ? 'device GPS at capture time (falls back to point coordinates if no fix)' : 'point coordinates'} (WGS-84).`,
-      `  GPSImgDirection: compass heading at capture, ref M = magnetic, T = true (declination correction ${Number(Settings.v.declination) || 0} deg).`,
+      `  GPSImgDirection: heading of the photo's top edge at capture, ref M = magnetic, T = true (declination correction ${Number(Settings.v.declination) || 0} deg for compass headings).`,
+      '  heading_source (CSV / GeoJSON / UserComment): sensor = device compass; manual = north set by hand in the app (fixed);',
+      '                  manual+gyro = north set by hand, then followed with the gyroscope. Manual headings use the reference chosen by hand (T/M).',
       '  GPSAltitude: device-reported altitude when available (low accuracy).',
       '  ImageDescription: point number + photo type. UserComment: JSON summary.',
       '',
@@ -6363,7 +6648,18 @@ const SettingsUI = {
       </div>
       <label class="fld"><span>EXIF GPS coordinates</span><select id="stExif"><option value="point">Point coordinates (default)</option><option value="device">Device GPS at capture time</option></select></label>
       <label class="fld"><span>Magnetic declination correction (degrees, East +)</span><input type="number" id="stDecl" step="0.1" min="-30" max="30" value="${v.declination}"></label>
-      <div class="hint">0 = compass shows magnetic north (EXIF ref "M"). Enter the local declination to get true north (EXIF ref "T"); across Turkey it is roughly +5 to +7 degrees East - check a declination calculator for your site.</div>
+      <div class="hint" id="stDeclHint">0 = compass shows magnetic north (EXIF ref "M"). Enter the local declination to get true north (EXIF ref "T"); across Turkey it is roughly +5 to +7 degrees East - check a declination calculator for your site.</div>
+
+      <h3>North for photo arrows</h3>
+      <div class="grid2">
+        <label class="fld"><span>North source</span><select id="stNorthMode"><option value="auto">Auto compass (device sensor)</option><option value="manual">Manual north (set by hand)</option></select></label>
+        <label class="fld"><span>Manual: azimuth of the photo's top edge (&deg;)</span><input type="number" id="stManN" min="0" max="359.9" step="0.1" value="${Number(v.manualNorth) || 0}"></label>
+        <label class="fld"><span>Manual: reference</span><select id="stManRef"><option value="T">True north (EXIF "T")</option><option value="M">Magnetic north (EXIF "M")</option></select></label>
+      </div>
+      <label class="check"><input type="checkbox" id="stManTrack" ${v.manualTrack ? 'checked' : ''}> Manual: follow device rotation with the gyroscope after setting north</label>
+      <label class="check"><input type="checkbox" id="stManMark" ${v.markManualArrow ? 'checked' : ''}> Mark arrows from manual north with a small "MAN" label</label>
+      <div class="row"><button class="btn primary" id="stNorthPanel">Set north with the dial...</button></div>
+      <div class="hint">If the compass is unreliable (iPad, metal manhole covers), set north by hand: turn the dial until its N matches real north in the camera view. The arrow burned into the photo then uses your value. With the gyroscope option the value follows the device until the camera closes - set it again when you reopen the camera. Also available in the camera ("Set north") and in the map compass.</div>
 
       <h3>Display & device</h3>
       <div class="grid2">
@@ -6401,7 +6697,7 @@ const SettingsUI = {
       <h3>About</h3>
       <button class="btn ghost" id="stAbout">About this app</button>`;
     const sel = (id, val) => { const el = $(id, body); el.value = String(val); if (el.value !== String(val) && el.options.length) el.selectedIndex = 0; return el; };
-    sel('#stGeo', v.geoFormat); sel('#stEdge', v.photoMaxEdge); sel('#stQ', v.photoQuality); sel('#stExif', v.exifSource); sel('#stTheme', v.theme); sel('#stRem', v.backupReminderMin);
+    sel('#stGeo', v.geoFormat); sel('#stEdge', v.photoMaxEdge); sel('#stQ', v.photoQuality); sel('#stExif', v.exifSource); sel('#stTheme', v.theme); sel('#stRem', v.backupReminderMin); sel('#stNorthMode', v.northMode); sel('#stManRef', v.manualRef);
     const showCrsInfo = () => {
       const c = CRS.current(); $('#stGeoBox', body).hidden = false;
       $('#stCrsInfo', body).innerHTML = `<dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Code</dt><dd>${esc(c.epsg || '-')}</dd><dt>Zone</dt><dd>${esc(c.zone || '-')}</dd><dt>Axes</dt><dd>${c.geographic ? 'Lat / Lon (degrees)' : 'E / N (metres, 3 decimals)'}</dd><dt>proj4</dt><dd>${esc(c.def)}</dd></dl>` +
@@ -6429,6 +6725,13 @@ const SettingsUI = {
     $('#stQ', body).addEventListener('change', e => Settings.set('photoQuality', Number(e.target.value)));
     $('#stExif', body).addEventListener('change', e => Settings.set('exifSource', e.target.value));
     $('#stDecl', body).addEventListener('change', e => { const n = clamp(Number(e.target.value) || 0, -30, 30); e.target.value = n; Settings.set('declination', n); });
+    const syncNorth = () => { sel('#stNorthMode', Settings.v.northMode); sel('#stManRef', Settings.v.manualRef); $('#stManN', body).value = Number(Settings.v.manualNorth) || 0; $('#stManTrack', body).checked = !!Settings.v.manualTrack; };
+    $('#stNorthMode', body).addEventListener('change', e => { if (e.target.value === 'manual') Compass.setManual(Settings.v.manualNorth, Settings.v.manualRef, Settings.v.manualTrack); else Compass.setAuto(); });
+    $('#stManN', body).addEventListener('change', e => { const n = Math.round(norm360(Number(e.target.value) || 0) * 10) / 10 % 360; e.target.value = n; Settings.v.manualNorth = n; Settings.save(); Compass.reanchor(); });
+    $('#stManRef', body).addEventListener('change', e => { Settings.set('manualRef', e.target.value === 'M' ? 'M' : 'T'); Compass.update(); });
+    $('#stManTrack', body).addEventListener('change', e => { Settings.set('manualTrack', e.target.checked); Compass.reanchor(); });
+    $('#stManMark', body).addEventListener('change', e => Settings.set('markManualArrow', e.target.checked));
+    $('#stNorthPanel', body).onclick = () => NorthSet.show({ from: 'settings', onDone: syncNorth }); // inside the tap (iOS permission)
     $('#stTheme', body).addEventListener('change', e => { Settings.set('theme', e.target.value); Theme.apply(); });
     $('#stWake', body).addEventListener('change', e => { Settings.set('wakeLock', e.target.checked); e.target.checked ? Wake.enable(true) : Wake.disable(); setTimeout(wakeHint, 300); });
     const wakeHint = () => { $('#stWakeHint', body).textContent = !('wakeLock' in navigator) ? 'Screen Wake Lock is not supported by this browser - adjust the screen timeout in the device settings.' : (Wake.sentinel ? 'Screen will stay on while the app is visible.' : ''); };
@@ -6590,6 +6893,7 @@ function bindUI() {
   $('#tbFit').onclick = () => Points.fitAll();
   $('#tbNorth').onclick = () => NorthWidget.toggle();
   $('#cwClose').onclick = () => NorthWidget.close();
+  $('#cwSet').onclick = () => NorthSet.show({ from: 'map' });
   $('#tbOffline').onclick = () => Offline.open();
   $('#tbPdf').onclick = () => Sheets.openManager();
   $('#tbBackup').onclick = () => Backup.now();
@@ -6610,8 +6914,10 @@ function bindUI() {
   $('#camClose').onclick = () => Camera.close(null);
   $('#camRetake').onclick = () => Camera.retake();
   $('#camAccept').onclick = () => Camera.accept();
+  $('#camNorth').onclick = () => NorthSet.show({ from: 'camera' });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
+    if (NorthSet.isOpen) return NorthSet.close(); // top layer (above the camera)
     const back = $$('#modalRoot .modal-back').pop();
     if (back) { const c = back.querySelector('.modal-head .btn'); if (c) c.click(); return; }
     if (GpsAvg.s) return GpsAvg.cancel();
