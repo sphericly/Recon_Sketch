@@ -1434,7 +1434,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.8.0' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.9.0' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -3491,7 +3491,7 @@ const AddFlow = {
       );
     }
     modal = UI.modal({ title: pre ? 'Add point at pin' : 'Add point', body, buttons: [
-      ...(pre ? [] : [{ label: 'Import GeoJSON...', cls: 'ghost', onClick: () => { setTimeout(() => GeoImport.open(), 0); } }]),
+      ...(pre ? [] : [{ label: 'Import GeoJSON...', cls: 'ghost', onClick: () => { GeoImport.pick(); } }]),
       { label: 'Cancel' }] });
   },
   // "At my GPS location" = GpsAvg (section 7b): averaged over Settings.v.avgSeconds, position_source "gps_averaged".
@@ -4197,36 +4197,96 @@ const Goto = {
 };
 
 /* === 12b. GeoJSON import ("+" menu -> Import GeoJSON) =====================
-   Flow: choose category (tGCP / Manhole / Other) -> file picker -> validate ->
-   duplicates (same ID or number as existing points): Skip or Add as new ->
-   points are added like hand-made ones (position_source "imported").
+   Flow: file picker -> validate -> each point's category is read from its
+   "class" attribute (fallbacks: type / category / sinif / kategori / tur) ->
+   values that are not recognised (or a file without a class attribute) are
+   mapped once in a small dialog (one row per distinct value) -> duplicates
+   (same ID or number as existing points): Skip or Add as new -> points are
+   added like hand-made ones (position_source "imported").
+   Recognised class values (case/accents/spaces ignored): the type key, label,
+   long name, number prefix (Settings) and common synonyms, e.g.
+     tGCP / mC / temporary GCP          -> mC (temporary GCP)
+     Manhole / MH / rogar / menhol      -> Manhole
+     GCP / C / ground control point     -> C (permanent GCP)
+     Other / P / diger / point          -> Other
    Coordinates are GeoJSON [lon, lat] WGS84. A legacy "crs" member (e.g.
    urn:ogc:def:crs:EPSG::5254) is converted with the app's proj4 definitions;
    an unknown CRS stops the import. Existing data is never overwritten.
    The original properties are kept in point.props (exported as source_properties). */
 const GeoImport = {
   TYPES: TYPE_ORDER.slice(), // all point classes: tGCP, Manhole, GCP, Other
-  open() {
-    let m;
-    const body = h('div', {}, h('p', {}, 'What do you want to import?'),
-      h('div', { class: 'typepick' }, this.TYPES.map(t => h('button', {
-        html: `${SYM[t](TYPES[t].badge)}<span>${esc(TYPES[t].label)}</span>`,
-        onclick: () => { m.close(); this.pick(t); } // file picker opened directly from this tap
-      }))),
-      h('p', { class: 'hint' }, 'Point features are added to the chosen category. Lines/polygons are skipped. Existing points are never changed.'));
-    m = UI.modal({ title: 'Import GeoJSON', body, buttons: [{ label: 'Cancel' }] });
+  /** Property names that hold the point class (first non-empty wins). */
+  CLASS_KEYS: ['class', 'Class', 'CLASS', 'sinif', 'Sinif', 'SINIF', 'sınıf', 'Sınıf',
+    'type', 'Type', 'TYPE', 'category', 'Category', 'CATEGORY', 'kategori', 'Kategori', 'KATEGORI', 'tur', 'Tur', 'TUR', 'tür', 'Tür', 'TÜR'],
+  SYNONYMS: {
+    tgcp: ['tgcp', 'temporarygcp', 'tempgcp', 'temporary', 'temp', 'mc', 'gecici', 'gecicigcp', 'gecicikontrol', 'gecicikontrolnoktasi', 'tcp'],
+    manhole: ['manhole', 'manholecover', 'manholes', 'mh', 'rogar', 'logar', 'menhol', 'baca', 'bacakapagi', 'rogarkapagi', 'kapak'],
+    gcp: ['gcp', 'c', 'groundcontrolpoint', 'controlpoint', 'permanentgcp', 'kalici', 'kalicigcp', 'kontrol', 'kontrolnoktasi', 'ykn', 'yerkontrolnoktasi'],
+    other: ['other', 'others', 'otherpoint', 'p', 'diger', 'point', 'nokta']
   },
-  pick(type) {
+  /** Opened straight from the "+" dialog tap so the file picker is allowed (iOS). */
+  open() { this.pick(); },
+  pick() {
     const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     // iOS greys out unknown extensions like .geojson, so no filter there (the content is checked anyway)
     const inp = h('input', { type: 'file', style: 'display:none', accept: iOS ? null : '.geojson,.json,application/geo+json,application/json' });
     inp.addEventListener('change', () => {
       const f = inp.files && inp.files[0]; inp.remove();
-      if (f) this.importFile(f, type).catch(e => this.fail(errMsg(e)));
+      if (f) this.importFile(f).catch(e => this.fail(errMsg(e)));
     });
     document.body.append(inp); inp.click();
   },
   fail(msg) { UI.modal({ title: 'Import failed', body: h('div', { class: 'note-box bad', style: 'white-space:pre-line' }, msg), buttons: [{ label: 'OK', cls: 'primary' }] }); },
+
+  norm(v) { return toAscii(String(v == null ? '' : v)).toLowerCase().replace(/[^a-z0-9]/g, ''); },
+  /** Class value of an item ('' = none). */
+  classOf(it) {
+    const P = it.props;
+    for (const k of this.CLASS_KEYS) { const v = P[k]; if (v != null && typeof v !== 'object' && String(v).trim() !== '') return String(v).trim(); }
+    return '';
+  },
+  /** Class value -> app type key, or null if not recognised. */
+  matchType(value) {
+    const n = this.norm(value);
+    if (!n) return null;
+    // 1) key / label / long name / synonyms
+    for (const t of this.TYPES) {
+      const T = TYPES[t];
+      if ([t, T.label, T.long].some(x => this.norm(x) === n) || (this.SYNONYMS[t] || []).includes(n)) return t;
+    }
+    // 2) number prefixes (current settings and defaults), e.g. "MH", "mC", "C", "P"
+    for (const t of this.TYPES) {
+      const T = TYPES[t];
+      if ([Settings.v[T.prefixKey], T.defPrefix].some(x => x && this.norm(x) === n)) return t;
+    }
+    return null;
+  },
+  /** Ask the user to map unrecognised class values. Resolves {value: type|'skip'} or null (cancel). */
+  askMapping(groups) {
+    return new Promise(resolve => {
+      const sels = new Map();
+      const typeOpts = sel => [...this.TYPES.map(t => h('option', { value: t, selected: sel === t }, `${TYPES[t].label} — ${TYPES[t].long}`)),
+        h('option', { value: 'skip', selected: sel === 'skip' }, "Skip (don't import)")];
+      const rows = groups.slice().sort((a, b) => (!!a.type - !!b.type)).map(g => {
+        const s = h('select', {}, typeOpts(g.type || 'other'));
+        sels.set(g.value, s);
+        return h('div', { class: 'item' },
+          h('span', { class: 'grow' }, g.value ? h('b', { class: 'mono' }, g.value) : h('i', {}, '(no class attribute)'), ` · ${g.items.length} point${g.items.length === 1 ? '' : 's'}`,
+            g.type ? h('span', { class: 'hint' }, ' (recognised)') : null),
+          s);
+      });
+      const unknown = groups.filter(g => !g.type).length;
+      const body = h('div', {},
+        h('p', {}, unknown === groups.length && groups.length === 1 && !groups[0].value
+          ? 'This file has no "class" attribute. Choose the category for its points:'
+          : `${unknown} class value(s) in this file are not recognised. Choose a category for each:`),
+        h('div', { class: 'list' }, rows),
+        h('p', { class: 'hint' }, 'Recognised automatically: tGCP / mC, Manhole / MH, GCP / C, Other / P (and the names shown in the list).'));
+      UI.modal({ title: 'Import GeoJSON - classes', body, onClose: v => resolve(v || null), buttons: [
+        { label: 'Cancel', value: null },
+        { label: 'Import', cls: 'primary', onClick: ctx => { const map = {}; for (const [v, s] of sels) map[v] = s.value; ctx.close(map); return false; } }] });
+    });
+  },
 
   /** CRS from a legacy GeoJSON "crs" member: null = WGS84 lon/lat, else a CRS object. Throws if unsupported. */
   readCrs(gj) {
@@ -4243,7 +4303,7 @@ const GeoImport = {
     return crs;
   },
   /** Parse text -> {items:[{lon,lat,alt,props,fid,idx}], skipped:{reason:count}, crs} */
-  parse(text, type) {
+  parse(text) {
     let gj;
     try { gj = JSON.parse(text); } catch (e) { throw new Error('The file is not valid JSON (it may be damaged or not a GeoJSON file).'); }
     if (!gj || typeof gj !== 'object') throw new Error('The file is not a GeoJSON object.');
@@ -4255,7 +4315,6 @@ const GeoImport = {
     const crs = this.readCrs(gj);
     const items = [], skipped = {};
     const skip = r => { skipped[r] = (skipped[r] || 0) + 1; };
-    const label = TYPES[type].label;
     feats.forEach((f, idx) => {
       if (!f || f.type !== 'Feature') return skip('not a GeoJSON Feature');
       const g = f.geometry;
@@ -4263,7 +4322,7 @@ const GeoImport = {
       let pts;
       if (g.type === 'Point') pts = [g.coordinates];
       else if (g.type === 'MultiPoint') pts = Array.isArray(g.coordinates) ? g.coordinates : [];
-      else return skip(`${g.type} geometry (only points can be imported as ${label})`);
+      else return skip(`${g.type} geometry (only points can be imported)`);
       if (!pts.length) return skip('empty geometry');
       pts.forEach((c, k) => {
         if (!Array.isArray(c) || c.length < 2 || !isFinite(c[0]) || !isFinite(c[1]) || c[0] === null || c[1] === null) return skip('invalid coordinates');
@@ -4297,16 +4356,34 @@ const GeoImport = {
     const err = Points.validateCode(code);
     return !!err && /already exists|same file names/.test(err);
   },
-  async importFile(file, type) {
+  async importFile(file) {
     if (!/\.(geo)?json$/i.test(file.name) && !/json/i.test(file.type || '')) throw new Error(`"${file.name}" is not a .geojson or .json file.`);
-    const res = this.parse(await file.text(), type);
+    const res = this.parse(await file.text());
     const reasons = Object.entries(res.skipped);
     if (!res.items.length) throw new Error(`No importable points found in "${file.name}" (${res.total} feature(s)).` + (reasons.length ? '\n' + reasons.map(([r, n]) => `${n} × ${r}`).join('\n') : ''));
+    // category per point from its class attribute
+    const groups = new Map();
+    for (const it of res.items) {
+      const v = this.classOf(it);
+      if (!groups.has(v)) groups.set(v, { value: v, type: this.matchType(v), items: [] });
+      groups.get(v).items.push(it);
+    }
+    const gl = [...groups.values()].sort((a, b) => b.items.length - a.items.length);
+    if (gl.some(g => !g.type)) {
+      const map = await this.askMapping(gl);
+      if (!map) return;
+      for (const g of gl) g.type = map[g.value];
+    }
+    let clsSkipped = 0;
+    for (const g of gl) for (const it of g.items) it.type = g.type;
+    const items = res.items.filter(it => { if (it.type === 'skip' || !TYPES[it.type]) { clsSkipped++; return false; } return true; });
+    if (clsSkipped) res.skipped['class set to "Skip"'] = clsSkipped;
+    if (!items.length) { UI.toast('Nothing to import (all classes skipped).', { type: 'warn' }); return; }
     // duplicates against existing points (by point id / earlier import id, or by number)
     const ids = new Set(); for (const p of Points.all.values()) { ids.add(p.id); if (p.importId) ids.add(p.importId); }
     const seenCodes = new Set();
     let dups = 0; const dupNames = [];
-    for (const it of res.items) {
+    for (const it of items) {
       const f = this.fields(it); const lc = f.code ? safeName(f.code).toLowerCase() : null;
       if (this.isDup(it, f.code, ids) || (lc && seenCodes.has(lc))) { dups++; if (dupNames.length < 5) dupNames.push(f.code || it.fid); }
       if (lc) seenCodes.add(lc);
@@ -4314,15 +4391,15 @@ const GeoImport = {
     let policy = 'new';
     if (dups) {
       policy = await new Promise(r => UI.modal({ title: 'Duplicates found', onClose: v => r(v || null),
-        body: `<p><b>${dups}</b> of ${res.items.length} point(s) have the same ID or number as points already in the project (e.g. ${esc(dupNames.join(', '))}).</p><p class="hint">Existing points are never overwritten. <b>Skip</b> leaves them out; <b>Add as new</b> imports them with a new number (suffix _2, _3...).</p>`,
+        body: `<p><b>${dups}</b> of ${items.length} point(s) have the same ID or number as points already in the project (e.g. ${esc(dupNames.join(', '))}).</p><p class="hint">Existing points are never overwritten. <b>Skip</b> leaves them out; <b>Add as new</b> imports them with a new number (suffix _2, _3...).</p>`,
         buttons: [{ label: 'Cancel', value: null }, { label: 'Skip', value: 'skip' }, { label: 'Add as new', cls: 'primary', value: 'new' }] }));
       if (!policy) return;
     }
     // build points (one by one so later items see earlier ones)
     const now = new Date().toISOString(), added = [];
     let dupSkipped = 0;
-    for (const it of res.items) {
-      const f = this.fields(it);
+    for (const it of items) {
+      const type = it.type, f = this.fields(it);
       let code = f.code ? f.code.slice(0, 40) : null;
       if (this.isDup(it, code, ids)) {
         if (policy === 'skip') { dupSkipped++; continue; }
@@ -4342,14 +4419,16 @@ const GeoImport = {
       for (let i = 0; i < added.length; i += 200) await DB.batch(added.slice(i, i + 200).map(p => ({ store: 'points', op: 'put', val: p })));
     } catch (e) { for (const p of added) Points.all.delete(p.id); throw e; }
     for (const p of added) Points.render(p);
+    const perType = TYPE_ORDER.map(t => [t, added.filter(p => p.type === t).length]).filter(([, n]) => n);
     if (added.length) {
-      Points.ensureVisible(type);
+      for (const [t] of perType) Points.ensureVisible(t);
       if (added.length === 1) MapUI.map.setView([added[0].lat, added[0].lon], 19);
       else MapUI.map.fitBounds(L.latLngBounds(added.map(p => [p.lat, p.lon])), { padding: [60, 60], maxZoom: 19 });
     }
     const sk = Object.entries(res.skipped);
     UI.modal({ title: 'Import finished', buttons: [{ label: 'OK', cls: 'primary' }], body:
-      `<p><b>${added.length}</b> point(s) imported as <b>${esc(TYPES[type].label)}</b> from <span class="mono">${esc(file.name)}</span>${res.crs ? ` (converted from ${esc(res.crs.name)})` : ''}.</p>` +
+      `<p><b>${added.length}</b> point(s) imported from <span class="mono">${esc(file.name)}</span>${res.crs ? ` (converted from ${esc(res.crs.name)})` : ''}:</p>` +
+      (perType.length ? `<ul>${perType.map(([t, n]) => `<li><b>${esc(TYPES[t].label)}</b> (${esc(TYPES[t].long)}): ${n}</li>`).join('')}</ul>` : '') +
       (sk.length ? `<div class="note-box warn"><b>Skipped ${sk.reduce((a, [, n]) => a + n, 0)}:</b><br>${sk.map(([r, n]) => `${n} × ${esc(r)}`).join('<br>')}</div>` : '') +
       '<p class="hint">Imported points behave like hand-made ones: edit, add photos, delete, export. Their original attributes are kept and exported as "source_properties".</p>' });
   }
@@ -5698,6 +5777,10 @@ const Exporter = {
       avg_est_accuracy_m: a ? a.est_accuracy_m : null, avg_alt_m: a && a.alt_m != null ? a.alt_m : null };
   },
   base() { return safeName(Settings.v.projectName, 'Project') + '_' + stampYMDHM(); },
+  /** File-name suffix of a point class, e.g. "mC", "Manhole". */
+  classSuffix(t) { return safeName(TYPES[t].label, t); },
+  /** [[type, rows]] for every class that has points (TYPE_ORDER). */
+  byClass(rows) { return TYPE_ORDER.map(t => [t, rows.filter(r => r.p.type === t)]).filter(([, rs]) => rs.length); },
   /** Pre-computed rows for all points in the selected CRS. */
   rows() {
     const crs = CRS.current();
@@ -5724,13 +5807,13 @@ const Exporter = {
         generator: creditLine(), app: APP.name, app_version: APP.version, project: Settings.v.projectName, exported: new Date().toISOString(),
         geometry_crs: 'WGS84 longitude/latitude (EPSG:4326, RFC 7946)',
         crs_name: crs.name, crs_epsg: crs.epsg || null, crs_proj4: crs.def, zone: crs.zone || null, axis_order: crs.geographic ? 'lat, lon' : 'E, N',
-        crs_note: crs.note || null, exif_coordinate_source: Settings.v.exifSource === 'device' ? 'device GPS at capture time' : 'point coordinates'
+        classes: [...new Set(rows.map(r => TYPES[r.p.type].label))], crs_note: crs.note || null, exif_coordinate_source: Settings.v.exifSource === 'device' ? 'device GPS at capture time' : 'point coordinates'
       },
       features: rows.map(r => ({
         type: 'Feature', id: r.p.id,
         geometry: { type: 'Point', coordinates: [r.p.lon, r.p.lat] },
         properties: {
-          number: r.p.code, type: TYPES[r.p.type].label, color: r.p.color, note: r.p.note || '',
+          number: r.p.code, type: TYPES[r.p.type].label, class: TYPES[r.p.type].label, class_name: TYPES[r.p.type].long, color: r.p.color, note: r.p.note || '',
           lat: r.p.lat, lon: r.p.lon,
           easting: r.xy ? +r.xy.x.toFixed(3) : null, northing: r.xy ? +r.xy.y.toFixed(3) : null,
           crs_lat: r.cg ? r.cg.lat : null, crs_lon: r.cg ? r.cg.lon : null,
@@ -5767,7 +5850,7 @@ const Exporter = {
     }
     return lines.join('\r\n') + '\r\n';
   },
-  readme(rows) {
+  readme(rows, opts = {}) {
     const crs = CRS.current();
     const nP = rows.reduce((s, r) => s + r.photos.length, 0);
     const counts = TYPE_ORDER.map(t => `${TYPES[t].label} ${rows.filter(r => r.p.type === t).length}`).join(', ');
@@ -5823,8 +5906,9 @@ const Exporter = {
       avgWarn.length ? '  Check these points:\r\n' + avgWarn.join('\r\n') : null,
       '',
       'CONTENTS',
-      '  points.geojson  all points with properties',
+      '  points.geojson  all exported points with properties (property "class" = point class)',
       '  points.csv      same data as a table',
+      opts.perClass ? '  by_class/       one GeoJSON + CSV per point class (' + this.byClass(rows).map(([t]) => this.classSuffix(t)).join(', ') + ')' : null,
       '  photos/         geotagged JPEG photos',
       '  README.txt      this file',
       Sheets.hasCps() ? '  pdf_control_points.csv  control points + residuals of the PDF site plans' : null,
@@ -5859,11 +5943,18 @@ const Exporter = {
       yield { name, blob: await Photos.exportJpeg(r.p, ph, name) };
     }
   },
-  async zip(rows, prog) {
+  async zip(rows, prog, opts = {}) {
     const zip = new JSZip(), total = rows.reduce((s, r) => s + r.photos.length, 0);
     zip.file('points.geojson', JSON.stringify(this.geojson(rows), null, 2), { compression: 'DEFLATE' });
     zip.file('points.csv', this.csv(rows), { compression: 'DEFLATE' });
-    zip.file('README.txt', this.readme(rows), { compression: 'DEFLATE' });
+    if (opts.perClass) {
+      const bc = zip.folder('by_class');
+      for (const [t, rs] of this.byClass(rows)) {
+        bc.file(this.classSuffix(t) + '.geojson', JSON.stringify(this.geojson(rs), null, 2), { compression: 'DEFLATE' });
+        bc.file(this.classSuffix(t) + '.csv', this.csv(rs), { compression: 'DEFLATE' });
+      }
+    }
+    zip.file('README.txt', this.readme(rows, opts), { compression: 'DEFLATE' });
     if (Sheets.hasCps()) zip.file('pdf_control_points.csv', Sheets.cpCsv(), { compression: 'DEFLATE' });
     const folder = zip.folder('photos'); let i = 0;
     for await (const f of this.photoFiles(rows, prog.signal)) { folder.file(f.name, f.blob, { binary: true }); i++; prog.set(i / Math.max(1, total) * 50, `Geotagging photos ${i}/${total}`); }
@@ -5873,11 +5964,18 @@ const Exporter = {
     const fh = await dir.getFileHandle(name, { create: true });
     const w = await fh.createWritable(); await w.write(blob); await w.close();
   },
-  async toFolder(dirHandle, rows, prog) {
+  async toFolder(dirHandle, rows, prog, opts = {}) {
     const sub = await dirHandle.getDirectoryHandle(this.base(), { create: true });
     await this.writeFile(sub, 'points.geojson', new Blob([JSON.stringify(this.geojson(rows), null, 2)], { type: 'application/geo+json' }));
     await this.writeFile(sub, 'points.csv', new Blob([this.csv(rows)], { type: 'text/csv' }));
-    await this.writeFile(sub, 'README.txt', new Blob([this.readme(rows)], { type: 'text/plain' }));
+    if (opts.perClass) {
+      const bc = await sub.getDirectoryHandle('by_class', { create: true });
+      for (const [t, rs] of this.byClass(rows)) {
+        await this.writeFile(bc, this.classSuffix(t) + '.geojson', new Blob([JSON.stringify(this.geojson(rs), null, 2)], { type: 'application/geo+json' }));
+        await this.writeFile(bc, this.classSuffix(t) + '.csv', new Blob([this.csv(rs)], { type: 'text/csv' }));
+      }
+    }
+    await this.writeFile(sub, 'README.txt', new Blob([this.readme(rows, opts)], { type: 'text/plain' }));
     if (Sheets.hasCps()) await this.writeFile(sub, 'pdf_control_points.csv', new Blob([Sheets.cpCsv()], { type: 'text/csv' }));
     const pd = await sub.getDirectoryHandle('photos', { create: true });
     const total = rows.reduce((s, r) => s + r.photos.length, 0); let i = 0;
@@ -6394,7 +6492,7 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
 
   /* ---- dialog ---- */
   open() {
-    const rows = this.rows();
+    const rows = this.rows(), allRows = rows;
     const nP = rows.reduce((s, r) => s + r.photos.length, 0), size = rows.reduce((s, r) => s + r.p.photos.reduce((a, ph) => a + (ph.size || 0), 0), 0);
     const crs = CRS.current(), hasDir = 'showDirectoryPicker' in window;
     const canShare = !!(navigator.canShare && (() => { try { return navigator.canShare({ files: [new File([''], 'x.jpg', { type: 'image/jpeg' })] }); } catch (_) { return false; } })());
@@ -6404,7 +6502,15 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       <div class="note-box">Project <b>${esc(Settings.v.projectName)}</b> &middot; ${rows.length} points &middot; ${nP} photos (~${fmtBytes(size)})<br>
       CRS for E/N: <b>${esc(CRS.label(crs))}</b>${crs.zone ? ' / ' + esc(crs.zone) : ''} <span class="hint">(change in Settings)</span><br>
       File base name: <span class="mono">${esc(base)}</span></div>
-      <label class="check"><input type="checkbox" id="exGeo" checked> 1. GeoJSON + CSV <span class="hint">(${esc(base)}.geojson / .csv)</span></label>
+      <div class="note-box"><b>Classes to export</b> <span class="hint">(GeoJSON/CSV, photos, ZIP, HTML; the PNG follows the classes visible on the map)</span><br>
+        ${TYPE_ORDER.map(t => { const n = rows.filter(r => r.p.type === t).length; return `<label class="check" style="display:inline-flex;margin-right:14px"><input type="checkbox" id="exC_${t}" ${n ? 'checked' : 'disabled'}> ${esc(TYPES[t].label)} <span class="hint">&nbsp;(${n})</span></label>`; }).join('')}
+      </div>
+      <label class="check"><input type="checkbox" id="exGeo" checked> 1. GeoJSON + CSV</label>
+      <div id="exGeoOpt" style="margin-left:34px">
+        <label class="check"><input type="checkbox" id="exAll" checked> All selected classes in one file <span class="hint">(${esc(base)}.geojson / .csv)</span></label>
+        <label class="check"><input type="checkbox" id="exPer"> One file per class <span class="hint">(${esc(base)}_${esc(this.classSuffix('tgcp'))}.geojson, ${esc(base)}_${esc(this.classSuffix('manhole'))}.geojson ... + .csv)</span></label>
+        <p class="hint">Every feature has a <span class="mono">class</span> property (${TYPE_ORDER.map(t => esc(TYPES[t].label)).join(' / ')}), so the file can be imported again by class. With "One file per class", the ZIP and folder exports also get a <span class="mono">by_class/</span> folder.</p>
+      </div>
       <label class="check"><input type="checkbox" id="exPh"> 2. Photos ${hasDir ? 'to a folder on this device (you choose the folder)' : 'only'}</label>
       <div id="exPhOpt" style="margin-left:34px" hidden>
         ${hasDir ? '<p class="hint">Writes a sub-folder with points.geojson, points.csv, README.txt and photos/.</p>' : `
@@ -6433,6 +6539,7 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       ${size > 300 * 1048576 ? '<div class="note-box warn">Large project: building a ZIP needs a lot of memory on tablets. If it fails, export photos separately.</div>' : ''}
       <h3>Results</h3><div class="list" id="exRes"><div class="hint">Nothing exported yet.</div></div>`;
     const ph = $('#exPh', body); ph.addEventListener('change', () => { $('#exPhOpt', body).hidden = !ph.checked; });
+    const geo = $('#exGeo', body); geo.addEventListener('change', () => { $('#exGeoOpt', body).hidden = !geo.checked; });
     const png = $('#exPng', body); png.addEventListener('change', () => { $('#exPngOpt', body).hidden = !png.checked; });
     const res = $('#exRes', body);
     const addResult = (blob, name, auto = true) => {
@@ -6445,19 +6552,33 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
     };
     UI.modal({ title: 'Save / Export', wide: true, body, buttons: [{ label: 'Close' }, { label: 'Export selected', cls: 'primary', onClick: async () => {
       const want = { geo: $('#exGeo', body).checked, zip: $('#exZip', body).checked, ph: ph.checked, html: $('#exHtml', body).checked, png: png.checked };
+      const geoAll = $('#exAll', body).checked, perClass = $('#exPer', body).checked;
       if (!want.geo && !want.zip && !want.ph && !want.html && !want.png) { UI.toast('Select at least one export.', { type: 'warn' }); return false; }
-      if (!rows.length && !want.png) { UI.toast('There are no points to export yet.', { type: 'warn' }); return false; }
+      if (want.geo && !geoAll && !perClass) { UI.toast('GeoJSON + CSV: choose "All in one file", "One file per class" or both.', { type: 'warn' }); return false; }
+      if (!allRows.length && !want.png) { UI.toast('There are no points to export yet.', { type: 'warn' }); return false; }
+      const cls = TYPE_ORDER.filter(t => $('#exC_' + t, body).checked);
+      const rows = allRows.filter(r => cls.includes(r.p.type));
+      const nP = rows.reduce((s, r) => s + r.photos.length, 0);
+      if (!rows.length && (want.geo || want.zip || want.ph || want.html)) { UI.toast('Select at least one class that has points.', { type: 'warn' }); return false; }
       let dir = null;
       if (want.ph && hasDir && rows.length) { try { dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'recon-export' }); } catch (e) { if (e.name === 'AbortError') return false; UI.toast('Folder access failed: ' + errMsg(e), { type: 'error' }); return false; } }
       const prog = UI.progress('Exporting...');
       try {
         if (want.geo && rows.length) {
           prog.set(2, 'GeoJSON + CSV');
-          addResult(new Blob([JSON.stringify(this.geojson(rows), null, 2)], { type: 'application/geo+json' }), base + '.geojson');
-          await sleep(400); addResult(new Blob([this.csv(rows)], { type: 'text/csv' }), base + '.csv'); await sleep(400);
+          if (geoAll) {
+            addResult(new Blob([JSON.stringify(this.geojson(rows), null, 2)], { type: 'application/geo+json' }), base + '.geojson');
+            await sleep(400); addResult(new Blob([this.csv(rows)], { type: 'text/csv' }), base + '.csv'); await sleep(400);
+          }
+          if (perClass) for (const [t, rs] of this.byClass(rows)) {
+            const b = base + '_' + this.classSuffix(t);
+            prog.set(2, 'GeoJSON + CSV: ' + TYPES[t].label);
+            addResult(new Blob([JSON.stringify(this.geojson(rs), null, 2)], { type: 'application/geo+json' }), b + '.geojson');
+            await sleep(400); addResult(new Blob([this.csv(rs)], { type: 'text/csv' }), b + '.csv'); await sleep(400);
+          }
         }
-        if (want.zip && rows.length) { addResult(await this.zip(rows, prog), base + '.zip'); await sleep(400); }
-        if (want.ph && rows.length && dir) { const n = await this.toFolder(dir, rows, prog); if (res.querySelector('.hint')) res.innerHTML = ''; res.append(h('div', { class: 'item' }, h('span', { class: 'grow' }, `Folder written: ${n}/ (${nP} photos)`))); }
+        if (want.zip && rows.length) { addResult(await this.zip(rows, prog, { perClass }), base + '.zip'); await sleep(400); }
+        if (want.ph && rows.length && dir) { const n = await this.toFolder(dir, rows, prog, { perClass }); if (res.querySelector('.hint')) res.innerHTML = ''; res.append(h('div', { class: 'item' }, h('span', { class: 'grow' }, `Folder written: ${n}/ (${nP} photos)`))); }
         else if (want.ph && rows.length) {
           const mode = ($('input[name=exPhM]:checked', body) || {}).value || 'dl';
           const files = []; let i = 0;
