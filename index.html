@@ -735,6 +735,8 @@ a { color: var(--info); }
 /* top bar: buttons never shrink (text spilled out of the boxes on iPad); a long GPS text is cut instead */
 #topbar > .btn, #topbar > .seg, #topbar .seg button { flex: none; }
 #topbar > .badges { flex: 0 1 auto; min-width: 0; }
+#btnExport .lbl { display: none; }   /* Save / Export: icon only */
+#btnExport { padding: calc(8px * var(--k)) calc(12px * var(--k)); }
 #topbar #gpsBadge { display: block; flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: calc(40px * var(--k) - 12px); }
 .badge {
   display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 4px 10px; border-radius: 999px;
@@ -1252,7 +1254,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <button id="btnSymUp" type="button" title="Larger point symbols" aria-label="Larger point symbols">+</button>
     </div>
     <div class="spacer"></div>
-    <button id="btnExport" class="btn primary">
+    <button id="btnExport" class="btn primary" aria-label="Save / Export" title="Save / Export">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Save / Export</span></button>
     <button id="btnSettings" class="btn" aria-label="Settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="lbl">Settings</span></button>
@@ -3957,9 +3959,9 @@ const Camera = {
 const NorthArrow = {
   draw(ctx, w, h) {
     const m = Math.min(w, h), S = Math.max(24, Math.round(m * 0.09)), pad = Math.round(m * 0.025);
-    const cx = w - pad - S * 0.58, cy = pad + S / 2;
+    const cx = w - pad - S * 0.38, cy = pad + S / 2;
     const X = v => cx + v * S, Y = v => cy + v * S;
-    const tip = [0, -0.5], bl = [-0.27, 0.5], notch = [0, 0.12], br = [0.58, 0.5];   // proportions of the reference arrow
+    const tip = [0, -0.5], bl = [-0.38, 0.5], notch = [0, 0.12], br = [0.38, 0.5];   // symmetric: white and black halves are equal
     const poly = pts => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))); ctx.closePath(); };
     ctx.save();
     ctx.lineJoin = 'miter'; ctx.lineWidth = Math.max(1.5, S * 0.025); ctx.strokeStyle = '#000';
@@ -4474,7 +4476,9 @@ const GeoImport = {
         id: uid(), code, type, color: f.color || Points.defColor(type), note: f.note, lat: it.lat, lon: it.lon, alt: f.alt, accuracy: f.accuracy,
         created: f.created || now, updated: now, position_source: 'imported', photos: [], importId: it.fid, props: JSON.parse(JSON.stringify(it.props)), importFile: file.name
       });
-      if (type === 'manhole') { p.shape = it.shape; if (it.cls) p.color = MH_CLASSES[it.cls].color; }
+      // class = shape + color: the file's color wins (old exports wrote class "electrical" for every square manhole);
+      // the class color is used only when the file has no color
+      if (type === 'manhole') { p.shape = it.shape; if (it.cls && !f.color) p.color = MH_CLASSES[it.cls].color; }
       Points.all.set(p.id, p); ids.add(p.id); if (it.fid) ids.add(it.fid);
       added.push(p);
     }
