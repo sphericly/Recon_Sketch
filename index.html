@@ -1243,6 +1243,22 @@ body.list-open #minimapBox { display: none; }
 @keyframes mkpulse { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .ortho-ctl .sc-row { grid-template-columns: 1fr; }
 .ortho-ctl .oc-opt { display: flex; align-items: center; gap: 8px; padding: 3px 0 !important; font-size: 15px; }
+/* photo drawing (review step) */
+#camDraw { position: absolute; z-index: 2; pointer-events: none; touch-action: none; }
+#camDraw.on { pointer-events: auto; cursor: crosshair; }
+#camDrawBar { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); top: calc(64px + var(--safe-t)); display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+  align-items: center; padding: 8px 10px; background: rgba(0,0,0,.78); border: 2px solid #fff; border-radius: 14px; max-width: calc(100% - 20px); }
+.cd-group { display: flex; gap: 6px; align-items: center; }
+.cd-sw { width: calc(40px * var(--k)); height: calc(40px * var(--k)); border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #000; padding: 0; cursor: pointer; }
+.cd-sw.on { outline: 3px solid #ffb300; outline-offset: 2px; }
+.cd-w { width: calc(44px * var(--k)); height: calc(40px * var(--k)); border-radius: 10px; border: 2px solid #fff; background: rgba(255,255,255,.12); display: inline-flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+.cd-w i { display: block; border-radius: 50%; background: #fff; }
+.cd-w.on { background: var(--accent); }
+#camDrawBar .btn { background: rgba(0,0,0,.55); color: #fff; border-color: #fff; }
+#camDrawBar .btn.primary { background: var(--accent); }
+#camDrawBtn.on { background: var(--accent); }
+.cam-left { display: flex; gap: 10px; align-items: center; }
+#camReviewBar .cam-left .btn { margin: 0; }
 </style>
 
 <!-- ===== Libraries inlined for offline use (no CDN at runtime) ===== -->
@@ -1687,6 +1703,28 @@ body.list-open #minimapBox { display: none; }
                 .fire('drag', e);
         },
 
+        // [Field Recon Sketch] auto-pan while dragging a marker near the map edge, computed in screen
+        // (container) pixels. The Leaflet version compared the icon with the (rotated) pixel bounds; on a
+        // rotated map the icon was "outside" at once and the map panned away without end (km jumps).
+        _adjustPan: function(e) {
+            var marker = this._marker, map = marker._map;
+            if (!map._rotate) { return markerDragProto._adjustPan.apply(this, arguments); }
+            var speed = marker.options.autoPanSpeed, padding = L.point(marker.options.autoPanPadding),
+                size = map.getSize(), c = L.DomUtil.getPosition(marker._icon).add(map._getMapPanePos()),
+                full = L.bounds([0, 0], size), pb = L.bounds(padding, size.subtract(padding));
+            if (!pb.isValid() || pb.contains(c)) { return; }
+            var mv = L.point(
+                (Math.max(pb.max.x, c.x) - pb.max.x) / (full.max.x - pb.max.x || 1) - (Math.min(pb.min.x, c.x) - pb.min.x) / (full.min.x - pb.min.x || -1),
+                (Math.max(pb.max.y, c.y) - pb.max.y) / (full.max.y - pb.max.y || 1) - (Math.min(pb.min.y, c.y) - pb.min.y) / (full.min.y - pb.min.y || -1)
+            ).multiplyBy(speed);
+            map.panBy(mv, { animate: false });
+            this._draggable._newPos._add(mv);
+            this._draggable._startPos._add(mv);
+            L.DomUtil.setPosition(marker._icon, this._draggable._newPos);
+            this._onDrag(e);
+            this._panRequest = L.Util.requestAnimFrame(this._adjustPan.bind(this, e));
+        },
+
         _onDragEnd: function(e) {
             if (this._marker._map._rotate) {
                 this._marker.update();
@@ -1710,16 +1748,22 @@ body.list-open #minimapBox { display: none; }
 
         _initInteraction: function() {
             var ret = markerProto._initInteraction.apply(this, arguments);
-            if (this.dragging && this.dragging.enabled() && this._map && this._map._rotate) {
+            // [Field Recon Sketch] patch the drag handler of EVERY marker, not only of markers that are
+            // draggable when added: points are made draggable later (unlock), and their unpatched handler
+            // ignored the map bearing -> on a rotated map the point jumped (100s of m) when dropped.
+            if (this.dragging && this._map && this._map._rotate && !this.dragging._rotPatched) {
                 // L.Handler.MarkerDrag is used internally by L.Marker to make the markers draggable
                 markerDragProto = markerDragProto || Object.getPrototypeOf(this.dragging);
-                this.dragging.disable();
+                var wasOn = this.dragging.enabled();
+                if (wasOn) this.dragging.disable();
                 Object.assign(this.dragging, {
                     // _onDragStart: MarkerDrag._onDragStart.bind(this.dragging),
                     _onDrag: MarkerDrag._onDrag.bind(this.dragging),
                     _onDragEnd: MarkerDrag._onDragEnd.bind(this.dragging),
+                    _adjustPan: MarkerDrag._adjustPan,
+                    _rotPatched: true
                 });
-                this.dragging.enable();
+                if (wasOn) this.dragging.enable();
             }
             return ret;
         },
@@ -2017,7 +2061,10 @@ body.list-open #minimapBox { display: none; }
          * @since leaflet-rotate (v0.1)
          */
         mapPanePointToRotatedPoint: function(point) {
-            return L.point(point)
+            // [Field Recon Sketch] clone: L.point(p) returns the SAME object, and _subtract changed it in
+            // place - during a marker drag that was the icon's position (and the drag's current position),
+            // so the dragged point and the auto-pan went wrong on a rotated map.
+            return L.point(point).clone()
                 ._subtract(this._getRotatePanePos())
                 .rotate(-this._bearing);
         },
@@ -3316,6 +3363,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 <div id="camera" hidden>
   <video id="camVideo" playsinline autoplay muted></video>
   <img id="camReview" hidden alt="Captured photo">
+  <canvas id="camDraw" hidden></canvas>
+  <div id="camDrawBar" hidden>
+    <div class="cd-group" id="cdColors"></div>
+    <div class="cd-group" id="cdWidths"></div>
+    <div class="cd-group">
+      <button class="btn" id="cdUndo" type="button">Undo</button>
+      <button class="btn" id="cdClear" type="button">Clear</button>
+      <button class="btn primary" id="cdDone" type="button">Done</button>
+    </div>
+  </div>
   <div class="cam-top"><b id="camTitle">Photo</b><span class="res" id="camRes"></span><button id="camNorth" class="btn" title="Set north by hand (Manual North)">Set north</button><button id="camClose" class="btn">Close</button></div>
   <div id="camCompass" hidden>
     <div class="dial"><svg id="ccArrow" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3 39 30H21Z" fill="#ef5350"/><path d="M30 57 21 30h18Z" fill="#bdbdbd"/><text x="30" y="20" font-size="9" font-weight="900" text-anchor="middle" fill="#fff">N</text></svg></div>
@@ -3327,7 +3384,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <span class="cam-spacer"></span>
   </div>
   <div class="cam-bottom" id="camReviewBar" hidden>
-    <button id="camRetake" class="btn big">Retake</button>
+    <span class="cam-left"><button id="camRetake" class="btn big">Retake</button><button id="camDrawBtn" class="btn big" title="Draw on the photo">&#9998; Draw</button></span>
     <span id="camReviewInfo" class="res"></span>
     <button id="camAccept" class="btn primary big">Accept</button>
   </div>
@@ -3447,7 +3504,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.5' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.6' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -5915,6 +5972,105 @@ const PointList = {
 };
 
 /* === 11. Camera, photos, EXIF =========================================== */
+/**
+ * Drawing on a photo before Accept (review step of the camera): free-hand pen, a few colours and
+ * line widths, Undo / Clear. Strokes are kept in image coordinates (0..1) and burned into the JPEG
+ * on Accept (like the north arrow), so they are part of the stored and exported photo.
+ */
+const PhotoDraw = {
+  COLORS: ['#e53935', '#fdd835', '#ffffff', '#000000', '#1e88e5', '#43a047'],
+  WIDTHS: [0.004, 0.008, 0.016], // fraction of the photo's long side
+  strokes: [], color: '#e53935', width: 0.008, active: false, cur: null, iw: 0, ih: 0, inited: false,
+  init() {
+    if (this.inited) return; this.inited = true;
+    const cv = $('#camDraw');
+    for (const c of this.COLORS) {
+      const b = h('button', { class: 'cd-sw', type: 'button', style: `background:${c}`, title: 'Colour', 'aria-label': 'Colour ' + c });
+      b.onclick = () => { this.color = c; this.syncBar(); }; b.dataset.c = c; $('#cdColors').append(b);
+    }
+    this.WIDTHS.forEach((wd, i) => {
+      const d = [5, 9, 15][i], b = h('button', { class: 'cd-w', type: 'button', title: ['Thin', 'Medium', 'Thick'][i] + ' line', 'aria-label': ['Thin', 'Medium', 'Thick'][i] + ' line' }, h('i', { style: `width:${d}px;height:${d}px` }));
+      b.onclick = () => { this.width = wd; this.syncBar(); }; b.dataset.w = wd; $('#cdWidths').append(b);
+    });
+    $('#cdUndo').onclick = () => { this.strokes.pop(); this.render(); this.syncBar(); };
+    $('#cdClear').onclick = () => { this.strokes = []; this.render(); this.syncBar(); };
+    $('#cdDone').onclick = () => this.setActive(false);
+    $('#camDrawBtn').onclick = () => this.setActive(!this.active);
+    const pt = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+    cv.addEventListener('pointerdown', e => {
+      if (!this.active || this.cur) return;
+      e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { }
+      this.cur = { color: this.color, w: this.width, pts: [pt(e)], id: e.pointerId }; this.strokes.push(this.cur); this.render();
+    });
+    cv.addEventListener('pointermove', e => {
+      if (!this.cur || e.pointerId !== this.cur.id) return; e.preventDefault();
+      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      for (const ev of (evs.length ? evs : [e])) this.cur.pts.push(pt(ev));
+      this.render();
+    });
+    const end = e => { if (this.cur && e.pointerId === this.cur.id) { this.cur = null; this.syncBar(); } };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    addEventListener('resize', () => { if (!$('#camDraw').hidden) this.layout(); });
+  },
+  /** New photo in review: no strokes, drawing off. */
+  reset() { this.init(); this.strokes = []; this.cur = null; this.setActive(false); this.iw = this.ih = 0; },
+  /** Show the canvas over the review image once it is loaded. */
+  attach(img) {
+    this.init();
+    const go = () => { this.iw = img.naturalWidth; this.ih = img.naturalHeight; $('#camDraw').hidden = false; this.layout(); };
+    if (img.complete && img.naturalWidth) go(); else img.onload = go;
+  },
+  hide() { this.setActive(false); $('#camDraw').hidden = true; },
+  setActive(on) {
+    this.active = !!on;
+    $('#camDraw').classList.toggle('on', this.active); $('#camDrawBar').hidden = !this.active;
+    const b = $('#camDrawBtn'); if (b) b.classList.toggle('on', this.active);
+    const acc = $('#camAccept'), rt = $('#camRetake');
+    if (rt) rt.disabled = this.active;
+    if (acc && !acc.dataset.busy) acc.disabled = this.active;
+    this.syncBar();
+  },
+  syncBar() {
+    $$('#cdColors .cd-sw').forEach(b => b.classList.toggle('on', b.dataset.c === this.color));
+    $$('#cdWidths .cd-w').forEach(b => b.classList.toggle('on', +b.dataset.w === this.width));
+    $('#cdUndo').disabled = !this.strokes.length; $('#cdClear').disabled = !this.strokes.length;
+  },
+  /** Canvas exactly over the displayed (object-fit: contain) photo. */
+  layout() {
+    const cv = $('#camDraw'), box = $('#camera').getBoundingClientRect(); if (!this.iw) return;
+    const s = Math.min(box.width / this.iw, box.height / this.ih), w = this.iw * s, ht = this.ih * s;
+    Object.assign(cv.style, { left: (box.width - w) / 2 + 'px', top: (box.height - ht) / 2 + 'px', width: w + 'px', height: ht + 'px' });
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(w * dpr); cv.height = Math.round(ht * dpr);
+    this.render();
+  },
+  paint(ctx, w, ht) {
+    const L = Math.max(w, ht);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const st of this.strokes) {
+      ctx.strokeStyle = st.color; ctx.fillStyle = st.color; ctx.lineWidth = Math.max(1, st.w * L);
+      const p = st.pts;
+      if (p.length === 1) { ctx.beginPath(); ctx.arc(p[0][0] * w, p[0][1] * ht, ctx.lineWidth / 2, 0, Math.PI * 2); ctx.fill(); continue; }
+      ctx.beginPath(); ctx.moveTo(p[0][0] * w, p[0][1] * ht);
+      for (let i = 1; i < p.length - 1; i++) { const mx = (p[i][0] + p[i + 1][0]) / 2, my = (p[i][1] + p[i + 1][1]) / 2; ctx.quadraticCurveTo(p[i][0] * w, p[i][1] * ht, mx * w, my * ht); }
+      const q = p[p.length - 1]; ctx.lineTo(q[0] * w, q[1] * ht); ctx.stroke();
+    }
+  },
+  render() { const cv = $('#camDraw'), ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height); this.paint(ctx, cv.width, cv.height); },
+  /** Burn the strokes into the photo (full resolution JPEG). Returns the blob unchanged when nothing was drawn. */
+  async burn(blob) {
+    if (!this.strokes.length) return blob;
+    const src = await Photos.decode(blob);
+    const w = src.naturalWidth || src.width, ht = src.naturalHeight || src.height;
+    const c = document.createElement('canvas'); c.width = w; c.height = ht;
+    const ctx = c.getContext('2d'); ctx.drawImage(src, 0, 0, w, ht); if (src.close) src.close();
+    this.paint(ctx, w, ht);
+    const out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95)); c.width = c.height = 0;
+    if (!out) throw new Error('Could not save the drawing.');
+    return out;
+  }
+};
+
 const Camera = {
   stream: null, track: null, done: null, unsub: null, result: null, opts: null, reviewUrl: null,
   /** Opens the in-app camera. Resolves with {blob, source, heading, headingRef, device, captured} or null. */
@@ -5941,7 +6097,14 @@ const Camera = {
       return this.fallback('The in-app camera is not available' + (window.isSecureContext ? ' in this browser.' : ' (HTTPS is required).'));
     }
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } } });
+      let s;
+      try { s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } } }); }
+      catch (e1) {
+        // some tablets refuse the high-resolution request: retry once with a plain request (not when permission is blocked)
+        if (e1 && (e1.name === 'NotAllowedError' || e1.name === 'SecurityError')) throw e1;
+        console.warn('camera (high res) failed, retrying:', e1);
+        s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment' } });
+      }
       if (!this.done) { s.getTracks().forEach(t => t.stop()); return; }
       this.stream = s; this.track = s.getVideoTracks()[0];
       const v = $('#camVideo'); v.srcObject = s;
@@ -5949,18 +6112,28 @@ const Camera = {
       v.onloadedmetadata = showRes; v.onresize = showRes;
       await v.play().catch(() => { });
       $('#camShutter').disabled = false;
-    } catch (e) { this.fallback('Camera not available: ' + errMsg(e)); }
+    } catch (e) { this.fallback(this.why(e), true); }
+  },
+  /** Plain-language reason why the in-app camera did not start. */
+  why(e) {
+    const n = e && e.name;
+    if (n === 'NotAllowedError' || n === 'SecurityError') return 'Camera permission is blocked for this site. Allow the camera in the browser site settings (address bar: lock / "aA" icon → Camera → Allow; iPad: Settings → Safari → Camera), then tap Try again.';
+    if (n === 'NotReadableError' || n === 'AbortError') return 'The camera is busy (used by another app or tab). Close the other app, then tap Try again.';
+    if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No camera was found on this device.';
+    return 'Camera not available: ' + errMsg(e);
   },
   stopStream() {
     if (this.stream) this.stream.getTracks().forEach(t => { try { t.stop(); } catch (_) { } });
     this.stream = null; this.track = null; $('#camVideo').srcObject = null;
   },
-  fallback(reason) {
-    this.msg(`${esc(reason)}<br>You can use the device camera app instead.<br><button class="btn primary big" id="camSysBig">Open system camera</button>`);
+  fallback(reason, retry) {
+    this.msg(`${esc(reason)}<br>You can also use the device camera app instead.<br>${retry ? '<button class="btn big" id="camRetry">Try again</button> ' : ''}<button class="btn primary big" id="camSysBig">Open system camera</button>`);
     $('#camSysBig').onclick = () => this.system();
+    const rb = $('#camRetry'); if (rb) rb.onclick = () => { this.msg(null); this.startStream(); };
   },
   msg(html) { const m = $('#camMsg'); if (!html) { m.hidden = true; m.innerHTML = ''; } else { m.hidden = false; m.innerHTML = html; } },
   showLive() {
+    PhotoDraw.hide();
     $('#camReview').hidden = true; $('#camVideo').hidden = false;
     $('#camLive').hidden = false; $('#camReviewBar').hidden = true;
   },
@@ -6012,22 +6185,24 @@ const Camera = {
       blob, source, heading: heading == null ? null : heading, headingRef: extra.headingRef || Compass.ref(), headingSource: hsrc,
       device: fix || (GPS.fix && !GPS.isStale() ? Object.assign({}, GPS.fix) : null), captured: new Date().toISOString(), northArrow: false
     };
-    const acc = $('#camAccept'); acc.textContent = 'Accept'; acc.disabled = false;
+    const acc = $('#camAccept'); acc.textContent = 'Accept'; acc.disabled = false; delete acc.dataset.busy;
+    PhotoDraw.reset();
     $('#camLive').hidden = true; $('#camReviewBar').hidden = false;
     let info = 'Check the photo, then Accept or Retake.', arrowNote = '';
     if (this.opts.northArrow) {
       // fixed north arrow: always points to the top of the photo (no compass heading involved)
-      acc.disabled = true; $('#camReviewInfo').textContent = 'Adding north arrow...';
+      acc.disabled = true; acc.dataset.busy = '1'; $('#camReviewInfo').textContent = 'Adding north arrow...';
       try {
         const burned = await NorthArrow.burn(blob);
         if (token !== this._reviewToken) return; // retaken meanwhile
         this.result.blob = blob = burned; this.result.northArrow = true; arrowNote = ' North arrow added (top-right).';
       } catch (e) { arrowNote = ' Could not draw the north arrow: ' + errMsg(e); }
-      acc.disabled = false;
+      delete acc.dataset.busy; acc.disabled = PhotoDraw.active;
     }
     if (this.reviewUrl) URL.revokeObjectURL(this.reviewUrl);
     this.reviewUrl = URL.createObjectURL(blob);
-    const img = $('#camReview'); img.src = this.reviewUrl; img.hidden = false;
+    const img = $('#camReview'); img.onload = null; img.src = this.reviewUrl; img.hidden = false;
+    PhotoDraw.attach(img);
     if (this.opts.role === 'north') {
       if (heading != null) { const dn = Compass.deltaNorth(heading); info = Math.abs(dn) <= 10 ? `\u2714 Heading ${Math.round(heading)}\u00b0 - facing North.` : `Heading ${Math.round(heading)}\u00b0 (${Math.round(Math.abs(dn))}\u00b0 off North).`; }
       else info = '';
@@ -6042,8 +6217,18 @@ const Camera = {
     if (this.stream) $('#camShutter').disabled = false;
     else if (wasFile) this.system();
   },
-  accept() { if ($('#camAccept').disabled) return; const r = this.result; this.close(r); },
+  async accept() {
+    const acc = $('#camAccept'); if (acc.disabled || !this.result) return;
+    const r = this.result;
+    if (PhotoDraw.strokes.length) {
+      acc.disabled = true; acc.dataset.busy = '1'; acc.textContent = 'Saving...';
+      try { r.blob = await PhotoDraw.burn(r.blob); r.drawn = true; }
+      catch (e) { delete acc.dataset.busy; acc.disabled = false; acc.textContent = 'Accept'; UI.toast(errMsg(e), { type: 'error' }); return; }
+    }
+    this.close(r);
+  },
   close(r = null) {
+    PhotoDraw.reset(); PhotoDraw.hide();
     this.stopStream(); if (this.unsub) { this.unsub(); this.unsub = null; }
     $('#camera').hidden = true; this.msg(null);
     const url = this.reviewUrl; this.reviewUrl = null; if (url) setTimeout(() => URL.revokeObjectURL(url), 5000);
