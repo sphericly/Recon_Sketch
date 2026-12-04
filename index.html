@@ -3447,7 +3447,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.4' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.5' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -4126,7 +4126,7 @@ const MapUI = {
     const v = State.view || { lat: 39.0, lon: 35.0, z: 6 };
     // rotate (leaflet-rotate): two-finger twist turns the map (after a small dead zone), Shift + mouse wheel on desktop.
     const map = this.map = L.map('map', { zoomControl: false, maxZoom: 24, minZoom: 2, worldCopyJump: true, tapTolerance: 22, zoomSnap: 0.5, wheelPxPerZoomLevel: 90,
-      rotate: true, touchRotate: true, touchRotateThreshold: 30, touchZoomBlocksRotate: 0.15, shiftKeyRotate: true, rotateControl: false, bearing: 0 });
+      rotate: true, touchRotate: true, touchRotateThreshold: 20, touchZoomBlocksRotate: 0.15, shiftKeyRotate: true, rotateControl: false, bearing: 0 });
     // NOTE: no crossOrigin on tiles: the service worker upgrades tile requests to CORS
     // so they can be cached, and falls back gracefully if a server refuses CORS.
     L.control.zoom({ position: 'topleft', zoomInTitle: 'Zoom in', zoomOutTitle: 'Zoom out' }).addTo(map);
