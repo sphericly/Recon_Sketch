@@ -11,7 +11,7 @@
      is missing while offline returns 504, so the map shows a cached lower zoom.
    Bump VERSION when you change sw.js or the shell file list.
    ========================================================================== */
-const VERSION = 'v1.10.2';
+const VERSION = 'v1.11.0';
 const SHELL_CACHE = 'recon-shell-' + VERSION;
 const TILE_CACHE = 'recon-tiles-v1'; // must match TILE_CACHE in index.html
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
