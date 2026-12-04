@@ -2752,11 +2752,12 @@ body.list-open #minimapBox { display: none; }
             }
 
             if (this.rotate) {
-                this._startTheta = Math.atan(vector.x / vector.y);
+                // [Field Recon Sketch] finger angle with atan2 (no 180 deg jumps), see _onTouchMove
+                this._startAngle = Math.atan2(vector.y, vector.x);
                 this._startBearing = map.getBearing();
-                if (vector.y < 0) { this._startBearing += 180; }
                 this._rotating = true;
-                this._rotOffset = null; // [Field Recon Sketch] dead zone: rotation starts after ROTATE_THRESHOLD deg of twist
+                this._rotOffset = null;  // dead zone: rotation starts after touchRotateThreshold deg of twist
+                this._rotBlocked = false; // a gesture that zooms first never rotates
             } else {
                 this._rotating = false;
             }
@@ -2783,15 +2784,17 @@ body.list-open #minimapBox { display: none; }
                 delta;
 
             if (this._rotating) {
-                var theta = Math.atan(vector.x / vector.y);
-                var bearingDelta = (theta - this._startTheta) * L.DomUtil.RAD_TO_DEG;
-                if (vector.y < 0) { bearingDelta += 180; }
-                // [Field Recon Sketch] dead zone so a pinch-zoom does not rotate the map by accident
-                var dz = ((bearingDelta % 360) + 540) % 360 - 180, thr = map.options.touchRotateThreshold || 0;
-                if (this._rotOffset == null) {
-                    if (Math.abs(dz) < thr) { bearingDelta = 0; } else { this._rotOffset = dz > 0 ? thr : -thr; }
+                // [Field Recon Sketch] twist = change of the finger angle (clockwise +), wrapped to -180..180.
+                // The original atan(x/y) + 180 formula jumped by 180 deg depending on finger order, so the
+                // dead zone was passed at once and pinch-zooming also rotated the map.
+                var twist = (Math.atan2(vector.y, vector.x) - this._startAngle) * L.DomUtil.RAD_TO_DEG;
+                twist = ((twist % 360) + 540) % 360 - 180;
+                var thr = map.options.touchRotateThreshold || 0, bearingDelta = 0;
+                if (this._rotOffset == null && !this._rotBlocked) {
+                    if (Math.abs(scale - 1) > (map.options.touchZoomBlocksRotate || 1e9) && Math.abs(twist) < thr) { this._rotBlocked = true; }
+                    else if (Math.abs(twist) >= thr) { this._rotOffset = twist > 0 ? thr : -thr; }
                 }
-                if (this._rotOffset != null) { bearingDelta -= this._rotOffset; }
+                if (this._rotOffset != null) { bearingDelta = -(twist - this._rotOffset); }
                 if (bearingDelta) {
                     /**
                      * @TODO the pivot should be the last touch point,
@@ -3251,9 +3254,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     </div>
     <div class="spacer"></div>
     <button id="btnExport" class="btn primary" aria-label="Save / Export" title="Save / Export">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Save / Export</span></button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="lbl">Save / Export</span></button>
     <button id="btnImportZip" class="btn" aria-label="Open project (ZIP)" title="Open project from an export ZIP (or a backup .json)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="lbl">Open ZIP</span></button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Open ZIP</span></button>
     <button id="btnSettings" class="btn" aria-label="Settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="lbl">Settings</span></button>
   </header>
@@ -3444,7 +3447,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.2' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.4' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -4123,7 +4126,7 @@ const MapUI = {
     const v = State.view || { lat: 39.0, lon: 35.0, z: 6 };
     // rotate (leaflet-rotate): two-finger twist turns the map (after a small dead zone), Shift + mouse wheel on desktop.
     const map = this.map = L.map('map', { zoomControl: false, maxZoom: 24, minZoom: 2, worldCopyJump: true, tapTolerance: 22, zoomSnap: 0.5, wheelPxPerZoomLevel: 90,
-      rotate: true, touchRotate: true, touchRotateThreshold: 30, shiftKeyRotate: true, rotateControl: false, bearing: 0 });
+      rotate: true, touchRotate: true, touchRotateThreshold: 30, touchZoomBlocksRotate: 0.15, shiftKeyRotate: true, rotateControl: false, bearing: 0 });
     // NOTE: no crossOrigin on tiles: the service worker upgrades tile requests to CORS
     // so they can be cached, and falls back gracefully if a server refuses CORS.
     L.control.zoom({ position: 'topleft', zoomInTitle: 'Zoom in', zoomOutTitle: 'Zoom out' }).addTo(map);
@@ -4381,14 +4384,12 @@ const BASEMAP_DEFS = [
   { id: 'esri_wayback', name: () => Settings.v.wayback ? 'Esri Wayback ' + Settings.v.wayback.date : 'Esri Wayback', url: () => Settings.v.wayback && Settings.v.wayback.url,
     available: () => !!(Settings.v.wayback && Settings.v.wayback.url), maxNativeZoom: 19, avgKB: 22,
     attribution: () => ESRI_ATTR + ' (World Imagery Wayback ' + esc(Settings.v.wayback ? Settings.v.wayback.date : '') + ')' },
-  { id: 's2', name: 'Sentinel-2 cloudless 2024 (10 m)', url: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg',
-    maxNativeZoom: 14, avgKB: 25, attribution: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless - https://s2maps.eu</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)' },
   { id: 'osm', name: 'OpenStreetMap', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxNativeZoom: 19, avgKB: 16, cap: 400, snapshot: true,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors' },
   { id: 'maptiler', name: 'MapTiler Satellite (API key)', url: 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key={key}', keySetting: 'maptilerKey',
     available: () => !!(Settings.v.maptilerKey || '').trim(), maxNativeZoom: 20, avgKB: 25,
     attribution: '<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>' },
-  { id: 'blank', name: 'None (blank background)', blank: true }
+  { id: 'blank', name: 'None', blank: true }
 ];
 
 /**
@@ -6677,7 +6678,7 @@ const Offline = {
         <label class="fld"><span>To zoom</span><select id="ofZ1">${[0, 1, 2, 3].map(d => zNow + d).filter(z => z <= 20).map(z => `<option value="${z}" ${z === Math.min(20, zNow + 2) ? 'selected' : ''}>${z} (+${z - zNow})</option>`).join('')}</select></label>
       </div>
       <div class="note-box" id="ofEst"></div>
-      <div class="note-box warn"><b>Tile usage policies:</b> OpenStreetMap's public tile servers do not allow bulk downloading - keep areas small. Esri, EOX (Sentinel-2) and MapTiler have their own terms of use. For large areas use a licensed or your own source - your own orthophoto (Settings &rarr; Own rasters) needs no download at all. Hard cap: ${this.CAP_TOTAL} tiles per download. Zoom levels where a source has no imagery are skipped (shown as "not available").</div>
+      <div class="note-box warn"><b>Tile usage policies:</b> OpenStreetMap's public tile servers do not allow bulk downloading - keep areas small. Esri and MapTiler have their own terms of use. For large areas use a licensed or your own source - your own orthophoto (Settings &rarr; Own rasters) needs no download at all. Hard cap: ${this.CAP_TOTAL} tiles per download. Zoom levels where a source has no imagery are skipped (shown as "not available").</div>
       <div id="ofProg" hidden><div class="progress"><div id="ofBar"></div></div><div class="hint" id="ofTxt"></div></div>
       <p class="hint" id="ofCached">Cached tiles on this device: ...</p>`;
     const sel = () => $$('[data-src]', body).filter(i => i.checked).map(i => i.dataset.src);
@@ -9189,7 +9190,7 @@ const SettingsUI = {
         <button class="btn" id="stCustomTiles">Custom XYZ / WMS sources...</button>
       </div>
       <label class="fld"><span>MapTiler API key (optional - enables "MapTiler Satellite"; free plan is non-commercial)</span><input type="text" id="stMtKey" class="mono" value="${esc(v.maptilerKey || '')}" autocomplete="off" spellcheck="false"></label>
-      <div class="note-box">Built in: Esri World Imagery, Esri Clarity (archive, often sharper), Esri Wayback (pick a date), Sentinel-2 cloudless 2024 (10 m), OpenStreetMap, blank. Where Esri has no imagery at a zoom level the best lower level is shown instead of "Map data not yet available". Not included: Google and Bing satellite (their terms do not allow it / free Bing keys were retired), TKGM/HGM orthophoto services (no public HTTPS tile access).</div>
+      <div class="note-box">Built in: Esri World Imagery, Esri Clarity (archive, often sharper), Esri Wayback (pick a date), OpenStreetMap, None (blank). Where Esri has no imagery at a zoom level the best lower level is shown instead of "Map data not yet available". Not included: Google and Bing satellite (their terms do not allow it / free Bing keys were retired), TKGM/HGM orthophoto services (no public HTTPS tile access).</div>
 
       <h3>Offline & storage</h3>
       <div id="stStorage" class="note-box">Checking storage...</div>
@@ -9341,7 +9342,7 @@ const SettingsUI = {
     UI.modal({ title: 'About', body: `
       <p><b>${esc(APP.name)}</b> v${esc(APP.version)}<br>Offline-first reconnaissance sketch for control points and manholes.</p>
       <p>Prepared by ${esc(APP_AUTHOR.title)} ${esc(APP_AUTHOR.name)}<br><a href="${esc(APP_AUTHOR.url)}" target="_blank" rel="noopener">${esc(APP_AUTHOR.url)}</a></p>
-      <p class="hint">Bundled libraries: Leaflet 1.9.4 (BSD-2), proj4js (MIT), JSZip (MIT/GPLv3), piexifjs (MIT), geotiff.js (MIT). Map data &copy; OpenStreetMap contributors; imagery &copy; Esri and its data providers, Sentinel-2 cloudless by EOX (Copernicus Sentinel data), MapTiler.</p>`,
+      <p class="hint">Bundled libraries: Leaflet 1.9.4 (BSD-2), leaflet-rotate 0.2.8 (GPL-3.0, map rotation), proj4js (MIT), JSZip (MIT/GPLv3), piexifjs (MIT), geotiff.js (MIT). Map data &copy; OpenStreetMap contributors; imagery &copy; Esri and its data providers, MapTiler.</p>`,
       buttons: [{ label: 'Close', cls: 'primary' }] });
   }
 };
@@ -9375,16 +9376,37 @@ const Wake = {
 const Net = {
   init() { const upd = () => { const on = navigator.onLine; const b = $('#netBadge'); b.className = 'badge ' + (on ? 'ok' : 'warn'); b.textContent = on ? 'Online' : 'Offline'; }; addEventListener('online', upd); addEventListener('offline', upd); upd(); }
 };
+/** "New version" notice: a banner that stays until Reload / dismiss (a toast was easy to miss).
+    The controllerchange listener is attached as early as possible (section 17 runs at script load),
+    so an update that activates while the app is still starting is not missed. */
+const Updates = {
+  hadController: !!(navigator.serviceWorker && navigator.serviceWorker.controller), shown: false,
+  notify() {
+    if (this.shown || !this.hadController) return; this.shown = true;
+    const show = () => UI.banner('update', 'A new app version is ready.', 'ok', [{ label: 'Reload now', onClick: () => location.reload() }]);
+    if (document.getElementById('banners')) show(); else addEventListener('DOMContentLoaded', show);
+  },
+  /** After the reload: say once which version is now running. */
+  announce() {
+    try {
+      const k = 'recon-app-version', prev = localStorage.getItem(k);
+      if (prev && prev !== APP.version) setTimeout(() => UI.toast(`Updated to version ${APP.version}.`, { type: 'ok', timeout: 5000 }), 1200);
+      localStorage.setItem(k, APP.version);
+    } catch (_) { }
+  }
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => Updates.notify());
 function registerSW() {
   if (!('serviceWorker' in navigator)) return;
   if (!window.isSecureContext || location.protocol === 'file:') return;
-  const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
-    setInterval(() => reg.update().catch(() => { }), 60 * 60 * 1000);
+    const watch = w => w && w.addEventListener('statechange', () => { if (w.state === 'activated') Updates.notify(); });
+    watch(reg.installing);
+    reg.addEventListener('updatefound', () => watch(reg.installing));
+    const check = () => reg.update().catch(() => { });
+    setInterval(check, 30 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); }); // tablet back from sleep
   }).catch(e => console.warn('Service worker registration failed:', e));
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) UI.toast('A new app version is ready.', { action: 'Reload', onAction: () => location.reload(), timeout: 15000 });
-  });
 }
 function secureBanner() {
   if (window.isSecureContext && location.protocol !== 'file:') return;
@@ -9503,7 +9525,7 @@ async function init() {
   }
   Readout.update(); GPS.badge();
   Wake.init();
-  registerSW();
+  registerSW(); Updates.announce();
   requestPersist();
   setInterval(() => Backup.check(), 5 * 60000); setTimeout(() => Backup.check(), 20000);
   GPS.startup(); // non-blocking; falls back to the restored view
