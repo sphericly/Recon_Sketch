@@ -1241,6 +1241,8 @@ body.list-open #minimapBox { display: none; }
 .mk.pulse::after { content: ''; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
   border: 4px solid #ffb300; box-shadow: 0 0 0 2px #000; pointer-events: none; animation: mkpulse .85s ease-out 3; }
 @keyframes mkpulse { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+.ortho-ctl .sc-row { grid-template-columns: 1fr; }
+.ortho-ctl .oc-opt { display: flex; align-items: center; gap: 8px; padding: 3px 0 !important; font-size: 15px; }
 </style>
 
 <!-- ===== Libraries inlined for offline use (no CDN at runtime) ===== -->
@@ -3251,7 +3253,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     <button id="btnExport" class="btn primary" aria-label="Save / Export" title="Save / Export">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Save / Export</span></button>
     <button id="btnImportZip" class="btn" aria-label="Open project (ZIP)" title="Open project from an export ZIP (or a backup .json)">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lbl">Open ZIP</span></button>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="lbl">Open ZIP</span></button>
     <button id="btnSettings" class="btn" aria-label="Settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="lbl">Settings</span></button>
   </header>
@@ -3272,10 +3274,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg><span>Fit all</span></button>
       <button id="tbNorth" class="tb" title="North is up (turn the map with two fingers)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><g id="tbNorthNeedle"><path d="M12 3.5 15 12h-6Z" fill="#d32f2f"/><path d="M12 20.5 9 12h6Z" fill="currentColor"/></g></svg><span>North</span></button>
-      <button id="tbOffline" class="tb" title="Download offline map area">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v7m0 0-3-3m3 3 3-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Offline</span></button>
-      <button id="tbBackup" class="tb" title="Backup project now">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h13l3 3v15H4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Backup</span></button>
     </nav>
 
     <div id="readout">
@@ -3446,7 +3444,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.0' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.2' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
 
@@ -4125,7 +4123,7 @@ const MapUI = {
     const v = State.view || { lat: 39.0, lon: 35.0, z: 6 };
     // rotate (leaflet-rotate): two-finger twist turns the map (after a small dead zone), Shift + mouse wheel on desktop.
     const map = this.map = L.map('map', { zoomControl: false, maxZoom: 24, minZoom: 2, worldCopyJump: true, tapTolerance: 22, zoomSnap: 0.5, wheelPxPerZoomLevel: 90,
-      rotate: true, touchRotate: true, touchRotateThreshold: 12, shiftKeyRotate: true, rotateControl: false, bearing: 0 });
+      rotate: true, touchRotate: true, touchRotateThreshold: 30, shiftKeyRotate: true, rotateControl: false, bearing: 0 });
     // NOTE: no crossOrigin on tiles: the service worker upgrades tile requests to CORS
     // so they can be cached, and falls back gracefully if a server refuses CORS.
     L.control.zoom({ position: 'topleft', zoomInTitle: 'Zoom in', zoomOutTitle: 'Zoom out' }).addTo(map);
@@ -5602,12 +5600,12 @@ const AddFlow = {
 const Place = {
   start(d) {
     Panel.close(); State.placing = d;
-    $('#crosshair').hidden = false; $('#centerMark').hidden = true; $('#placeBar').hidden = false; $('#fab').hidden = true;
+    $('#centerMark').hidden = false; $('#placeBar').hidden = false; $('#fab').hidden = true; // placement mark = the plain centre cross
     $('#pbTitle').textContent = `Place ${TYPES[d.type].label} ${d.code} - drag the map, or long-press a spot to jump the crosshair there`;
     this.updateBar();
   },
   updateBar() { const c = MapUI.center(); $('#pbCoords').textContent = CRS.format(c.lat, c.lon).text; },
-  stop() { State.placing = null; $('#crosshair').hidden = true; $('#centerMark').hidden = false; $('#placeBar').hidden = true; $('#fab').hidden = false; },
+  stop() { State.placing = null; $('#centerMark').hidden = false; $('#placeBar').hidden = true; $('#fab').hidden = false; },
   async confirm() {
     const d = State.placing; if (!d) return;
     const c = MapUI.center(); this.stop();
@@ -6799,7 +6797,10 @@ const RasterSource = {
       .sort((a, b) => a.scale - b.scale);
     let stretch = null;
     if (bits > 8) stretch = await this.computeStretch(levels[levels.length - 1]);
-    for (const L0 of levels) L0.read = (x0, y0, x1, y1) => this.readTiff(L0.img, x0, y0, x1, y1, nodata, bits, stretch, rec.blackTransparent);
+    // internal transparency masks (GDAL PER_DATASET mask, e.g. JPEG COGs): one per level, matched by size
+    const masks = imgs.filter(im => isMask(im));
+    for (const L0 of levels) L0.mask = masks.find(m => m.getWidth() === L0.w && m.getHeight() === L0.h) || null;
+    for (const L0 of levels) L0.read = (x0, y0, x1, y1) => this.readTiff(L0.img, x0, y0, x1, y1, nodata, bits, stretch, rec, L0.mask);
     return { w: W, h: H, gt: rec.gt || GT.fromTiff(base), epsg, levels, info: { bands: base.getSamplesPerPixel(), bits, nodata, overviews: levels.length - 1, tiled: !!base.getFileDirectory().getValue('TileWidth') } };
   },
   /** 2-98 % per-band stretch for 16-bit / float data (from the smallest overview). */
@@ -6810,7 +6811,22 @@ const RasterSource = {
       return a.length ? [a[Math.floor(a.length * 0.02)], a[Math.floor(a.length * 0.98)] || 1] : [0, 1];
     });
   },
-  async readTiff(img, x0, y0, x1, y1, nodata, bits, stretch, blackTransparent) {
+  /** Border options of a raster (switchable in the layer list): near-white / near-black pixels -> transparent. */
+  edgeAlpha(out, rec) {
+    const bl = !!rec.blackTransparent, wh = !!rec.whiteTransparent; if (!bl && !wh) return;
+    for (let o = 0; o < out.length; o += 4) {
+      const r = out[o], g = out[o + 1], b = out[o + 2];
+      if ((bl && r + g + b <= 6) || (wh && r >= 247 && g >= 247 && b >= 247)) out[o + 3] = 0;
+    }
+  },
+  async applyMask(out, mask, x0, y0, x1, y1) {
+    if (!mask) return;
+    try {
+      const m = (await mask.readRasters({ window: [x0, y0, x1, y1], interleave: false }))[0];
+      for (let i = 0; i < m.length; i++) if (!m[i]) out[i * 4 + 3] = 0;
+    } catch (e) { console.warn('raster mask', e); }
+  },
+  async readTiff(img, x0, y0, x1, y1, nodata, bits, stretch, rec, mask) {
     const w = x1 - x0, h = y1 - y0, out = new Uint8ClampedArray(w * h * 4);
     let rgba;
     if (bits <= 8) {
@@ -6821,9 +6837,9 @@ const RasterSource = {
         out[o] = r; out[o + 1] = g; out[o + 2] = b;
         let a = spp === 4 ? d[j + 3] : 255;
         if (nodata != null && r === nodata && g === nodata && b === nodata) a = 0;
-        if (blackTransparent && r + g + b <= 6) a = 0;
         out[o + 3] = a;
       }
+      await this.applyMask(out, mask, x0, y0, x1, y1); this.edgeAlpha(out, rec);
       return { data: out, w, h };
     }
     rgba = await img.readRasters({ window: [x0, y0, x1, y1], interleave: false });
@@ -6837,6 +6853,7 @@ const RasterSource = {
       }
       out[o + 3] = nd ? 0 : 255;
     }
+    await this.applyMask(out, mask, x0, y0, x1, y1); this.edgeAlpha(out, rec);
     return { data: out, w, h };
   },
   /** PNG/JPG/WebP: decoded once into an RGBA pyramid (max 16.7 MP). */
@@ -6850,11 +6867,11 @@ const RasterSource = {
       const c = document.createElement('canvas'); c.width = cw; c.height = ch;
       const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(bmp, 0, 0, cw, ch);
       const data = ctx.getImageData(0, 0, cw, ch).data; c.width = c.height = 0;
-      if (rec.blackTransparent) for (let o = 0; o < data.length; o += 4) if (data[o] + data[o + 1] + data[o + 2] <= 6) data[o + 3] = 0;
       const lw = cw, lh = ch;
       levels.push({ w: lw, h: lh, scale, read: async (x0, y0, x1, y1) => {
         const w = x1 - x0, h = y1 - y0, out = new Uint8ClampedArray(w * h * 4);
         for (let r = 0; r < h; r++) out.set(data.subarray(((y0 + r) * lw + x0) * 4, ((y0 + r) * lw + x1) * 4), r * w * 4);
+        this.edgeAlpha(out, rec);
         return { data: out, w, h };
       } });
       if (Math.max(cw, ch) <= 512) break;
@@ -7000,7 +7017,9 @@ const Rasters = {
         <div class="grid2"><label class="fld"><span>Upper-left 1st</span><input type="text" id="rsULx" class="mono"></label><label class="fld"><span>Upper-left 2nd</span><input type="text" id="rsULy" class="mono"></label></div>
         <div class="grid2"><label class="fld"><span>Lower-right 1st</span><input type="text" id="rsLRx" class="mono"></label><label class="fld"><span>Lower-right 2nd</span><input type="text" id="rsLRy" class="mono"></label></div>
       </div>
-      <label class="check"><input type="checkbox" id="rsBlack" checked> Black border = transparent (nodata and alpha are always respected)</label>
+      <label class="check"><input type="checkbox" id="rsBlack" checked> Black border = transparent</label>
+      <label class="check"><input type="checkbox" id="rsWhite"> White border = transparent</label>
+      <p class="hint">Nodata, alpha band and internal masks are always respected. Both border options can be switched later in the layer list (top-left). Note: they also hide pure white / black areas inside the image.</p>
       <small class="err" id="rsErr"></small>
       <div class="note-box">Placement is exact for the chosen CRS (reprojected tile by tile). Large files: use a <b>Cloud-Optimized GeoTIFF</b> (tiled + overviews) so every zoom level is fast:
       <span class="mono">gdal_translate -of COG -co COMPRESS=JPEG -co QUALITY=85 ortho.tif ortho_cog.tif</span>.
@@ -7037,7 +7056,7 @@ const Rasters = {
       const busy = UI.toast('Adding raster...', { timeout: 120000 });
       try {
         const rec = { id: uid(), name: $('#rsName', form).value.trim() || f.name, fileName: f.name, blob: f, mime: f.type, crsId: crs.id, opacity: 1, visible: true,
-          blackTransparent: $('#rsBlack', form).checked, created: new Date().toISOString(), gt: null };
+          blackTransparent: $('#rsBlack', form).checked, whiteTransparent: $('#rsWhite', form).checked, created: new Date().toISOString(), gt: null };
         const m = mode();
         if (m === 'wld') { const wf = $('#rsWld', form).files[0]; if (!wf) throw new Error('Choose the world file.'); rec.gt = GT.fromWorldFile(await wf.text()); }
         else if (m === 'corners') {
@@ -7489,6 +7508,21 @@ const Sheets = {
       addBtn('+ Add Orthophoto', 'GeoTIFF / COG or image + world file', () => Rasters.open()),
       addBtn('+ Add PDF plan', 'PDF site plan placed by hand / control points', () => Sheets.openManager()));
     L2.disableClickPropagation(add);
+    // own orthophotos: switch white / black borders transparent
+    const ras = [...Rasters.items.entries()].filter(([, it]) => it.kind !== 'pdf' && it.layer && it.layer.src);
+    if (ras.length) {
+      const rb = h('div', { class: 'sheet-ctl ortho-ctl' }, h('div', { class: 'leaflet-control-layers-separator' }), h('div', { class: 'sc-title' }, 'Orthophotos - borders'));
+      for (const [, it] of ras) {
+        const cb = (key, label) => {
+          const i = h('input', { type: 'checkbox' }); i.checked = !!it.rec[key];
+          L2.on(i, 'change', () => { it.rec[key] = i.checked; DB.put('overlays', it.rec).catch(() => { }); it.layer.redraw(); });
+          return h('label', { class: 'oc-opt' }, i, h('span', {}, label));
+        };
+        rb.append(h('div', { class: 'sc-row' }, h('span', { class: 'sc-name' }, it.rec.name), cb('whiteTransparent', 'Hide white border'), cb('blackTransparent', 'Hide black border')));
+      }
+      L2.disableClickPropagation(rb);
+      sec.append(rb);
+    }
     if (!this.items.size) { sec.append(add); return; }
     const box = h('div', { class: 'sheet-ctl' }, h('div', { class: 'leaflet-control-layers-separator' }), h('div', { class: 'sc-title' }, 'PDF site plans - opacity'));
     for (const [id, it] of this.items) {
@@ -9371,8 +9405,6 @@ function bindUI() {
   NorthBtn.update();
   $('#cwClose').onclick = () => NorthWidget.close();
   $('#cwSet').onclick = () => NorthSet.show({ from: 'map' });
-  $('#tbOffline').onclick = () => Offline.open();
-  $('#tbBackup').onclick = () => Backup.now();
   $('#fab').onclick = () => AddFlow.open();
   $('#btnExport').onclick = () => Exporter.open();
   $('#btnImportZip').onclick = () => ProjectZip.pick();
