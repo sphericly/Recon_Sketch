@@ -3504,9 +3504,13 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.6' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.7' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
-const creditLine = () => APP_AUTHOR.name + ' - ' + APP_AUTHOR.url;
+const creditLine = () => APP.name + ' ' + APP.version;
+/** The only place the name goes into exports: README (and the GeoJSON / project metadata). Never into photo EXIF. */
+const DATA_BY = 'Data acquired by Eng. ' + APP_AUTHOR.name;
+/** Largest long edge a stored photo may have (px). */
+const PHOTO_EDGE_MAX = 2000;
 
 console.log("%cPrepared by Batuhan Alkaya | https://github.com/sphericly", "color:#2e7d32;font-weight:bold");
 
@@ -3904,7 +3908,7 @@ const DEFAULTS = {
   tgcpPrefix: 'mC', mhPrefix: 'MH', gcpPrefix: 'C', otherPrefix: 'P', lastType: 'tgcp',
   colorTgcp: 'red', colorManhole: 'blue', colorGcp: 'green', colorOther: 'blue',
   allowDrag: true,
-  photoMaxEdge: 4000, photoQuality: 0.92, exifSource: 'point', declination: 0,
+  photoMaxEdge: 2000, photoQuality: 0.92, exifSource: 'point', declination: 0,
   // north for photo arrows: 'auto' = compass sensor, 'manual' = set by hand (manualNorth = azimuth of the photo's top edge)
   northMode: 'auto', manualNorth: 0, manualRef: 'T', manualTrack: true, markManualArrow: false,
   theme: 'light', wakeLock: true, backupReminderMin: 60,
@@ -3916,6 +3920,7 @@ const Settings = {
   async load() {
     const s = await DB.getKV('settings', null);
     if (s && typeof s === 'object') { if (!s.schema || s.schema < 2) this.migrateV1(s); Object.assign(this.v, s); }
+    if (!(Number(this.v.photoMaxEdge) > 0) || this.v.photoMaxEdge > PHOTO_EDGE_MAX) this.v.photoMaxEdge = PHOTO_EDGE_MAX;
     this.v.schema = SCHEMA;
     this.stdPrefixes();
     if (this.v.baseLayer === 'sat') this.v.baseLayer = 'esri'; // v1.0/1.1 key
@@ -6344,7 +6349,9 @@ const Photos = {
   },
   /** Resize (max long edge from Settings), re-encode as JPEG and create a thumbnail. */
   async process(blob) {
-    const maxEdge = Number(Settings.v.photoMaxEdge) || 0, q = Number(Settings.v.photoQuality) || 0.92;
+    // v1.11.7: photos are never stored larger than 2000 px on the long edge (3000x4000 -> 1500x2000),
+    // whatever an older device or an imported project has in its settings
+    const maxEdge = Math.min(Number(Settings.v.photoMaxEdge) || PHOTO_EDGE_MAX, PHOTO_EDGE_MAX), q = Number(Settings.v.photoQuality) || 0.92;
     const src = await this.decode(blob);
     const w = src.naturalWidth || src.width, ht = src.naturalHeight || src.height;
     if (!w || !ht) throw new Error('Could not read the image.');
@@ -6421,8 +6428,7 @@ const Exif = {
     const I = piexif.ImageIFD, E = piexif.ExifIFD, G = piexif.GPSIFD;
     const zeroth = {}, exif = {}, gps = {};
     zeroth[I.ImageDescription] = o.desc;
-    zeroth[I.Artist] = APP_AUTHOR.name;
-    zeroth[I.Software] = `${APP.name} ${APP.version} - ${APP_AUTHOR.name}`;
+    zeroth[I.Software] = `${APP.name} ${APP.version}`;
     zeroth[I.Orientation] = 1;
     zeroth[I.DateTime] = exifDate(o.date);
     exif[E.DateTimeOriginal] = exifDate(o.date);
@@ -7530,7 +7536,7 @@ const Sheets = {
     const q = v => { if (v == null) return ''; const s = String(v); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const cols = ['sheet', 'pdf_file', 'page', 'fit', 'pairs', 'rmse_m', 'crs', 'cp', 'pdf_x_px', 'pdf_y_px', 'render_w_px', 'render_h_px', 'pdf_fx', 'pdf_fy',
       'lat', 'lon', 'E', 'N', 'fitted_E', 'fitted_N', 'dE_m', 'dN_m', 'residual_m', 'source'];
-    const lines = [`# Prepared by ${creditLine()}`,
+    const lines = [`# ${creditLine()}`,
       `# ${APP.name} ${APP.version} - PDF site plan control points | exported ${fmtDateTime(new Date().toISOString())} | residual = fitted - measured (metres) | E/N in the crs column | pdf_x/y_px: rendered image, origin top-left`,
       cols.join(',')];
     for (const it of this.items.values()) {
@@ -8236,7 +8242,7 @@ const Exporter = {
     return {
       type: 'FeatureCollection',
       metadata: {
-        generator: creditLine(), app: APP.name, app_version: APP.version, project: Settings.v.projectName, exported: new Date().toISOString(),
+        generator: creditLine(), data_acquired_by: DATA_BY, app: APP.name, app_version: APP.version, project: Settings.v.projectName, exported: new Date().toISOString(),
         geometry_crs: 'WGS84 longitude/latitude (EPSG:4326, RFC 7946)',
         crs_name: crs.name, crs_epsg: crs.epsg || null, crs_proj4: crs.def, zone: crs.zone || null, axis_order: crs.geographic ? 'lat, lon' : 'E, N',
         classes: [...new Set(rows.map(r => pointClass(r.p)))], crs_note: crs.note || null, exif_coordinate_source: 'point coordinates (current position of the point)'
@@ -8266,7 +8272,7 @@ const Exporter = {
     const cols = ['number', 'type', 'class', 'symbol', 'color', 'lat', 'lon', ...(crs.geographic ? ['crs_lat', 'crs_lon'] : ['easting', 'northing']), 'crs', 'zone', 'accuracy_m', 'alt_m',
       'position_source', ...AVG_FIELDS, 'created', 'photo_files', 'photos_missing', 'note'];
     const lines = [
-      `# Prepared by ${creditLine()}`,
+      `# ${creditLine()}`,
       `# Project: ${Settings.v.projectName} | Exported: ${fmtDateTime(new Date().toISOString())} | CRS: ${crs.name}${crs.epsg ? ' (' + crs.epsg + ')' : ''}${crs.zone ? ' ' + crs.zone : ''} | lat/lon = WGS84 decimal degrees | axis order ${crs.geographic ? 'lat, lon' : 'E, N'}`,
       cols.join(',')
     ];
@@ -8292,7 +8298,7 @@ const Exporter = {
       .map(r => { const a = r.p.averaging; return `  - ${toAscii(r.p.code)}: ${a.samples_used} fixes used, est. +-${a.est_accuracy_m} m` + (a.threshold_relaxed ? ', no fix met the threshold (all used)' : '') + (a.est_accuracy_m > a.accuracy_threshold_m ? `, worse than ${a.accuracy_threshold_m} m threshold` : ''); });
     return [
       `${APP.name} - export`,
-      `Prepared by ${creditLine()}`,
+      DATA_BY,
       '',
       `Project:   ${Settings.v.projectName}`,
       `Exported:  ${fmtDateTime(new Date().toISOString())} (device local time)`,
@@ -8395,7 +8401,7 @@ const Exporter = {
     return {
       format: 'field-recon-sketch/project', format_version: 1,
       note: 'Open this ZIP with "Open ZIP" (top bar) in ' + APP.name + ' to continue the project. Orthophotos / PDF site plans are not included: see "rasters" for their file names.',
-      generator: creditLine(), app: APP.id, app_name: APP.name, app_version: APP.version, exported: new Date().toISOString(),
+      generator: creditLine(), data_acquired_by: DATA_BY, app: APP.id, app_name: APP.name, app_version: APP.version, exported: new Date().toISOString(),
       project: Settings.v.projectName, settings: Settings.v, custom_crs: CRS.custom, view: State.view,
       points: rows.map(r => r.p), photo_files: files, rasters: this.rasterRefs()
     };
@@ -8457,15 +8463,14 @@ const Exporter = {
         src: (SOURCE_LABEL[r.p.position_source] || r.p.position_source) + (r.p.averaging ? ` - ${r.p.averaging.samples_used} fixes, ${r.p.averaging.duration_s} s` : ''), created: fmtDateTime(r.p.created), missing: r.missing, photos });
     }
     const data = { project: Settings.v.projectName, exported: fmtDateTime(new Date().toISOString()), crs: CRS.label(crs) + (crs.zone ? ' / ' + crs.zone : ''),
-      tiles: BaseMaps.list().filter(d => d.snapshot).map(d => ({ name: d.name, url: d.url, attribution: d.attribution, maxNativeZoom: d.maxNativeZoom })), types: TYPE_ORDER.map(t => ({ k: t, label: TYPES[t].label })), sym: Object.fromEntries(Object.keys(SYM).map(t => [t, SYM[t]('__C__')])), anchor: SYM_ANCHOR, points: pts, credit: { name: APP_AUTHOR.name, url: APP_AUTHOR.url } };
+      tiles: BaseMaps.list().filter(d => d.snapshot).map(d => ({ name: d.name, url: d.url, attribution: d.attribution, maxNativeZoom: d.maxNativeZoom })), types: TYPE_ORDER.map(t => ({ k: t, label: TYPES[t].label })), sym: Object.fromEntries(Object.keys(SYM).map(t => [t, SYM[t]('__C__')])), anchor: SYM_ANCHOR, points: pts, data_acquired_by: DATA_BY };
     const json = JSON.stringify(data).replace(/</g, '\\u003c');
     const lcss = $('#lib-leaflet-css').textContent, ljs = $('#lib-leaflet').textContent;
     const title = esc(Settings.v.projectName) + ' - snapshot';
     // NOTE: "\x3C" is "<" - written escaped so this inline script is not terminated early.
-    const html = `\x3C!-- Prepared by ${APP_AUTHOR.name} | ${APP_AUTHOR.url} -->
-<!DOCTYPE html>
+    const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="author" content="${APP_AUTHOR.name}"><title>${title}</title>
+<title>${title}</title>
 <style>${lcss}</style>
 <style>
 html,body{margin:0;height:100%;font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -8483,11 +8488,11 @@ footer{position:fixed;left:8px;bottom:6px;z-index:999;background:rgba(255,255,25
 </style>
 \x3Cscript>${ljs}\x3C/script>
 </head>
-<body data-author="${APP_AUTHOR.name}" data-source="${APP_AUTHOR.url}">
+<body>
 <div id="wrap"><div id="map"></div><div id="side"><h1></h1><div class="meta"></div>
 <div class="f" id="flt"></div><div id="list"></div></div></div>
 <div id="zoom" onclick="this.style.display='none'"><img alt=""></div>
-<footer>Prepared by ${APP_AUTHOR.name} - <a href="${APP_AUTHOR.url}" target="_blank" rel="noopener">${APP_AUTHOR.url.replace('https://', '')}</a></footer>
+<footer>${esc(DATA_BY)}</footer>
 \x3Cscript type="application/json" id="data">${json}\x3C/script>
 \x3Cscript>
 (function(){
@@ -9344,7 +9349,7 @@ const SettingsUI = {
 
       <h3>Photos</h3>
       <div class="grid2">
-        <label class="fld"><span>Max long edge</span><select id="stEdge"><option value="0">Original (no resize)</option><option value="4000">4000 px</option><option value="2000">2000 px</option></select></label>
+        <label class="fld"><span>Max long edge</span><select id="stEdge"><option value="2000">2000 px (1500×2000)</option><option value="1600">1600 px (1200×1600)</option></select></label>
         <label class="fld"><span>JPEG quality</span><select id="stQ"><option value="0.95">95 % (best)</option><option value="0.92">92 %</option><option value="0.85">85 %</option><option value="0.75">75 % (small)</option></select></label>
       </div>
       <label class="fld"><span>Magnetic declination correction (degrees, East +)</span><input type="number" id="stDecl" step="0.1" min="-30" max="30" value="${v.declination}"></label>
@@ -9396,7 +9401,7 @@ const SettingsUI = {
       <h3>About</h3>
       <button class="btn ghost" id="stAbout">About this app</button>`;
     const sel = (id, val) => { const el = $(id, body); el.value = String(val); if (el.value !== String(val) && el.options.length) el.selectedIndex = 0; return el; };
-    sel('#stGeo', v.geoFormat); sel('#stEdge', v.photoMaxEdge); sel('#stQ', v.photoQuality); sel('#stTheme', v.theme); sel('#stRem', v.backupReminderMin); sel('#stNorthMode', v.northMode); sel('#stManRef', v.manualRef);
+    sel('#stGeo', v.geoFormat); sel('#stEdge', Math.min(Number(v.photoMaxEdge) || PHOTO_EDGE_MAX, PHOTO_EDGE_MAX)); sel('#stQ', v.photoQuality); sel('#stTheme', v.theme); sel('#stRem', v.backupReminderMin); sel('#stNorthMode', v.northMode); sel('#stManRef', v.manualRef);
     const showCrsInfo = () => {
       const c = CRS.current(); $('#stGeoBox', body).hidden = false;
       $('#stCrsInfo', body).innerHTML = `<dl class="kv"><dt>Name</dt><dd>${esc(c.name)}</dd><dt>Code</dt><dd>${esc(c.epsg || '-')}</dd><dt>Zone</dt><dd>${esc(c.zone || '-')}</dd><dt>Axes</dt><dd>${c.geographic ? 'Lat / Lon (degrees)' : 'E / N (metres, 3 decimals)'}</dd><dt>proj4</dt><dd>${esc(c.def)}</dd></dl>` +
