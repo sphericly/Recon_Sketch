@@ -1238,43 +1238,6 @@ body.list-open #minimapBox { display: none; }
 .pl-ph.ok { background: #c8e6c9; color: #0f3d12; }
 .pl-ph.opt { background: var(--surface2); color: var(--muted); }
 .pl-open { min-width: calc(44px * var(--k)); font-size: 22px; }
-/* Loops (list rows with a visibility checkbox, drawing bar, picker button) */
-.pl-vis { display: flex; align-items: center; justify-content: center; flex: none; min-width: calc(48px * var(--k)); border: 2px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; }
-.pl-vis input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.pl-item.off .pl-row { opacity: .55; }
-.pl-allbtns { display: flex; gap: 6px; }
-.pl-allbtns .btn { min-height: calc(34px * var(--k)); padding: 2px 10px; font-size: 13px; }
-.pl-seq { font-size: 12.5px; color: var(--fg); font-family: ui-monospace, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.typepick button.tp-loop { grid-column: 1 / -1; border-style: dashed; }
-#loopBar {
-  position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(12px + var(--safe-b)); z-index: 1000; background: var(--surface); color: var(--fg);
-  border: 3px solid #ff6f00; border-radius: 14px; box-shadow: var(--shadow); padding: 8px 10px; display: flex; flex-direction: column; gap: 8px;
-  width: min(760px, calc(100% - 20px));
-}
-#loopBar .lb-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-#loopBar .lb-info b { font-size: 16px; }
-#loopBar .lb-info span { font-size: 13px; color: var(--muted); font-weight: 700; }
-#loopBar .lb-info .pl-seq { color: var(--fg); font-weight: 600; }
-#loopBar .lb-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.loop-sw { display: flex; gap: 10px; flex-wrap: wrap; }
-.loop-sw .swatch { width: calc(46px * var(--k)); height: calc(46px * var(--k)); }
-.lv-ring { pointer-events: none; }
-.lc-choice { display: flex; gap: 6px 18px; align-items: center; flex-wrap: wrap; }
-.lc-choice .check { min-height: 40px; }
-.lc-sw { display: inline-block; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #000; flex: none; }
-.lc-pickhead { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
-.lc-pickhead select { flex: 1; min-width: 180px; } .lc-pickhead input[type=range] { flex: 1; min-width: 140px; }
-.lc-grid { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; max-width: 460px; }
-.lc-grid button { aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 3px; cursor: pointer; }
-.lc-grid button.on { outline: 3px solid var(--fg); outline-offset: 1px; position: relative; z-index: 1; box-shadow: 0 0 0 1px var(--surface) inset; }
-.lc-pals { display: flex; flex-direction: column; gap: 6px; }
-.lc-pal { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
-.lc-pal > span { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; }
-.lc-pal input { width: 22px; height: 22px; accent-color: var(--accent); }
-.lc-bar { display: block; height: 16px; border-radius: 5px; border: 1px solid rgba(0,0,0,.35); }
-.lc-strip { display: flex; flex-wrap: wrap; gap: 3px; max-height: 150px; overflow-y: auto; }
-.lc-strip i { width: 20px; height: 20px; border-radius: 4px; border: 1px solid rgba(0,0,0,.3); }
-body.loop-drawing #toastRoot { bottom: calc(var(--lb-h, 140px) + 22px + var(--safe-b)); } /* toasts above the loop bar */
 .mk.pulse::after { content: ''; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%;
   border: 4px solid #ffb300; box-shadow: 0 0 0 2px #000; pointer-events: none; animation: mkpulse .85s ease-out 3; }
 @keyframes mkpulse { from { transform: scale(.35); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
@@ -3385,17 +3348,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       <button id="pbConfirm" class="btn primary big">Confirm position</button>
     </div>
 
-    <div id="loopBar" hidden>
-      <div class="lb-info"><b id="lbTitle">Loop</b><span id="lbInfo"></span><span id="lbSeq" class="pl-seq"></span></div>
-      <div class="lb-btns">
-        <button id="lbCenter" class="btn" title="Add the C / mC point nearest to the map centre">&#8982; Add at centre</button>
-        <button id="lbUndo" class="btn" title="Remove the last vertex">&#8630; Undo</button>
-        <button id="lbClose" class="btn" title="Connect the last point back to the first point">Close loop</button>
-        <button id="lbCancel" class="btn">Cancel</button>
-        <button id="lbSave" class="btn primary">Save loop</button>
-      </div>
-    </div>
-
     <div id="compassWidget" hidden>
       <div class="dial"><svg id="cwArrow" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 3 39 30H21Z" fill="#d32f2f"/><path d="M30 57 21 30h18Z" fill="#9e9e9e"/><text x="30" y="20" font-size="9" font-weight="900" text-anchor="middle" fill="#fff">N</text></svg></div>
       <div class="cw-text"><b id="cwDeg">--&deg;</b><span id="cwMsg">Starting compass...</span></div>
@@ -3552,7 +3504,7 @@ this.workerSrc))).WorkerMessageHandler})())}}class WorkerTransport{downloadInfoC
 
 /* === 1. Constants & helpers ============================================== */
 const APP_AUTHOR = { title: "Geomatics Engineer", name: "Batuhan Alkaya", url: "https://github.com/sphericly" };
-const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.12.0' };
+const APP = { id: 'field-recon-sketch', name: 'Field Recon Sketch', version: '1.11.7' };
 /** Credit line for exports (name only - the title is used only in the About dialog). */
 const creditLine = () => APP.name + ' ' + APP.version;
 /** The only place the name goes into exports: README (and the GeoJSON / project metadata). Never into photo EXIF. */
@@ -3943,7 +3895,7 @@ const DB = {
   async getKV(k, def) { try { const r = await this.get('kv', k); return r ? r.v : def; } catch (e) { return def; } },
   setKV(k, v) { return Saved.track(this.tx(['kv'], 'readwrite', t => { t.objectStore('kv').put({ k, v }); })); },
   touch(store) {
-    if (store === 'points' || store === 'photos' || store === 'overlays' || store === 'loops') { State.lastChange = Date.now(); this._saveChange(); }
+    if (store === 'points' || store === 'photos' || store === 'overlays') { State.lastChange = Date.now(); this._saveChange(); }
   },
   _saveChange: debounce(() => { DB.setKV('lastChange', State.lastChange).catch(() => { }); }, 1500)
 };
@@ -3961,8 +3913,7 @@ const DEFAULTS = {
   northMode: 'auto', manualNorth: 0, manualRef: 'T', manualTrack: true, markManualArrow: false,
   theme: 'light', wakeLock: true, backupReminderMin: 60,
   minimapCollapsed: false, readoutCollapsed: false, visibleTypes: TYPE_ORDER.slice(), baseLayer: 'esri', schema: SCHEMA,
-  maptilerKey: '', wayback: null, customTiles: [],
-  loopPalette: 'distinct', loopColorMode: 'spread', loopHue: 210
+  maptilerKey: '', wayback: null, customTiles: []
 };
 const Settings = {
   v: Object.assign({}, DEFAULTS, { visibleTypes: TYPE_ORDER.slice() }),
@@ -4394,7 +4345,7 @@ const LongPress = {
   cancel() { if (this.timer) { clearTimeout(this.timer); this.timer = null; } this.removeRing(); },
   removeRing() { if (this.ring) { this.ring.remove(); this.ring = null; } },
   fire(ll) {
-    if (GpsAvg.s || SheetEdit.it || LoopDraw.on) return; // no pins while GPS averaging / PDF adjusting / drawing a loop
+    if (GpsAvg.s || SheetEdit.it) return; // no pins while GPS averaging / PDF adjusting
     try { if (navigator.vibrate) navigator.vibrate(25); } catch (_) { }
     if (State.placing) {
       MapUI.map.panTo(ll, { animate: true, duration: 0.3 });
@@ -5451,7 +5402,6 @@ const Points = {
     for (const g of Object.values(this.groups)) g.clearLayers();
     this.markers.clear(); this.all.clear(); Photos.revokeAll();
     await this.load();
-    Loops.renderAll();
   },
   get(id) { return this.all.get(id); },
   /** Sorted list: by type (TYPE_ORDER), then natural sort by code. type: optional filter */
@@ -5514,7 +5464,6 @@ const Points = {
     if (!m) {
       m = L.marker([p.lat, p.lon], { icon: this.iconFor(p), draggable: false, autoPan: true, keyboard: false, riseOnHover: true });
       m.on('click', () => {
-        if (LoopDraw.on) { const cur = this.all.get(p.id); if (cur) LoopDraw.tapPoint(cur); return; } // drawing a loop: the point becomes a vertex
         if (SheetEdit.it) { if (SheetEdit.pick === 'map') SheetEdit.addCp(p.lat, p.lon, 'point:' + p.code); return; } // control point = this point
         if (!State.placing) Panel.open(p.id);
       });
@@ -5573,7 +5522,7 @@ const Points = {
   },
   async save(p) {
     p.updated = new Date().toISOString();
-    this.all.set(p.id, p); this.render(p); PointList.dirty(); Loops.onPoint(p.id);
+    this.all.set(p.id, p); this.render(p); PointList.dirty();
     return DB.put('points', p);
   },
   // Author: Batuhan Alkaya - https://github.com/sphericly
@@ -5620,13 +5569,12 @@ const Points = {
     if (Panel.id === id) Panel.close();
     this.all.delete(id);
     const m = this.markers.get(id); if (m) { for (const g of Object.values(this.groups)) g.removeLayer(m); m.remove(); this.markers.delete(id); }
-    Photos.revokePoint(p); PointList.dirty(); Loops.onPoint(id);
-    const nLoops = Loops.usedIn(id).length;
-    UI.toast(`Deleted ${p.code}${p.photos.length ? ' and ' + p.photos.length + ' photo(s)' : ''}.${nLoops ? ` It was a vertex of ${nLoops} loop(s); they now skip it.` : ''}`, {
+    Photos.revokePoint(p); PointList.dirty();
+    UI.toast(`Deleted ${p.code}${p.photos.length ? ' and ' + p.photos.length + ' photo(s)' : ''}.`, {
       action: 'UNDO', timeout: 12000, onAction: async () => {
         if (this.validateCode(p.code, p.id)) p.code = p.code + '_restored';
         await DB.batch([{ store: 'points', op: 'put', val: p }, ...recs.map(r => ({ store: 'photos', op: 'put', val: r }))]);
-        this.all.set(p.id, p); this.render(p); PointList.dirty(); Loops.onPoint(p.id); UI.toast(`Restored ${p.code}.`, { type: 'ok' });
+        this.all.set(p.id, p); this.render(p); PointList.dirty(); UI.toast(`Restored ${p.code}.`, { type: 'ok' });
       }
     });
   }
@@ -5645,7 +5593,6 @@ const AddFlow = {
       <div class="fld-label">1. Point type</div>
       <div class="typepick">
         ${TYPE_ORDER.map(t => `<button data-t="${t}">${SYM[t](TYPES[t].badge)}<span>${esc(TYPES[t].label)}<br><small class="hint">${esc(TYPES[t].hint)}</small></span></button>`).join('')}
-        ${pre ? '' : `<button type="button" class="tp-loop" id="afLoop">${LOOP_SVG(LOOP_ICON_COL)}<span>Loop<br><small class="hint">polyline through C / mC points (snaps to points)</small></span></button>`}
       </div>
       <div class="grid2" style="margin-top:6px">
         <label class="fld"><span>2. Point number / code</span><input type="text" id="afCode" class="mono" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
@@ -5659,16 +5606,14 @@ const AddFlow = {
       <div class="methods" id="afMethods"></div>`;
     const code = $('#afCode', body), errEl = $('#afErr', body);
     const syncType = () => {
-      $$('.typepick button[data-t]', body).forEach(b => b.classList.toggle('on', b.dataset.t === type));
+      $$('.typepick button', body).forEach(b => b.classList.toggle('on', b.dataset.t === type));
       $$('#afColors .swatch', body).forEach(b => b.classList.toggle('on', b.dataset.c === color));
       $('#afShapeFld', body).hidden = type !== 'manhole';
       $('#afColorFld', body).hidden = type === 'manhole';
       $('#afShapes', body).innerHTML = mhClassButtons(mhc);
     };
     $('#afShapes', body).addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) { mhc = b.dataset.k; syncType(); } });
-    const loopBtn = $('#afLoop', body);
-    if (loopBtn) loopBtn.addEventListener('click', () => { modal.close(); LoopUI.newLoop(); });
-    $$('.typepick button[data-t]', body).forEach(b => b.addEventListener('click', () => {
+    $$('.typepick button', body).forEach(b => b.addEventListener('click', () => {
       if (b.dataset.t === type) return;
       type = b.dataset.t; color = Points.defColor(type);
       if (!code.value.trim() || code.value === autoCode) { autoCode = Points.nextCode(type); code.value = autoCode; }
@@ -5729,495 +5674,6 @@ const Place = {
     const c = MapUI.center(); this.stop();
     try { const p = await Points.create(Object.assign({}, d, { lat: c.lat, lon: c.lon, source: 'manual_crosshair' })); AddFlow.finish(p); }
     catch (e) { UI.toast(errMsg(e), { type: 'error' }); }
-  }
-};
-
-/* === 9b. Loops: polylines through C / mC points ===========================
-   A loop is an ordered list of point ids. Vertices can ONLY be C or mC points
-   (taps snap to the nearest one), so the line always follows its points when
-   they are moved. closed = the last point connects back to the first.
-   Stored in kv "loops" (array). Each loop has its own visibility (List).   */
-const LOOP_TYPES = ['gcp', 'tgcp'];
-const LOOP_ICON_COL = '#ff6f00';
-/** Loop colours: 5 palettes x 256 colours. A loop has a manual colour (l.color = "#rrggbb") or
-    null = automatic: the auto loops (in list order) get colours from the chosen palette, either
-    "spread" (far apart from each other, also neighbours in the list) or "sequential" (gradient). */
-const LoopColors = {
-  N: 256,
-  PALETTES: { distinct: 'Distinct (all very different)', rainbow: 'Rainbow', turbo: 'Turbo (smooth rainbow)', cividis: 'Cividis (colour-blind safe)', mono: 'Single hue (256 shades)' },
-  MODES: { spread: 'Different from each other (far apart)', sequential: 'Sequential (gradient in list order)' },
-  CIVIDIS: ['#00204d', '#00336f', '#39486b', '#575c6d', '#707173', '#8a8779', '#a69d75', '#c4b56c', '#e4cf5b', '#ffea46'],
-  _c: new Map(),
-  hex(r, g, b) { return '#' + [r, g, b].map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join(''); },
-  hsl(hh, s, l) {
-    const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l);
-    const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
-    return this.hex(f(0) * 255, f(8) * 255, f(4) * 255);
-  },
-  rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; },
-  key(k) { return this.PALETTES[k] ? k : 'distinct'; },
-  hueOf(v) { return ((Math.round(+v) || 0) % 360 + 360) % 360; },
-  /** The "distinct" colours in golden-angle order: each new colour is far from all earlier ones. */
-  golden() {
-    if (this._c.has('golden')) return this._c.get('golden');
-    const L = [0.50, 0.36, 0.64, 0.43, 0.57], S = [0.92, 0.72, 0.85];
-    const out = Array.from({ length: this.N }, (_, i) => this.hsl((i * 137.508) % 360, S[Math.floor(i / 5) % 3], L[i % 5]));
-    this._c.set('golden', out); return out;
-  },
-  /** 256 colours of a palette in their natural order (gradient; "distinct" sorted by hue). */
-  palette(k = Settings.v.loopPalette, hue = Settings.v.loopHue) {
-    k = this.key(k); hue = this.hueOf(hue);
-    const ck = k === 'mono' ? 'mono:' + hue : k;
-    if (this._c.has(ck)) return this._c.get(ck);
-    let out;
-    if (k === 'distinct') {
-      const g = this.golden(), hueKey = c => { const [r, gg, b] = this.rgb(c), mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn;
-        let hh = !d ? 0 : mx === r ? ((gg - b) / d) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4; return ((hh * 60) + 360) % 360 + (mx + mn) / 2000; };
-      out = g.slice().sort((a, b) => hueKey(a) - hueKey(b));
-    } else out = Array.from({ length: this.N }, (_, i) => {
-      const t = i / (this.N - 1);
-      if (k === 'rainbow') return this.hsl(t * 300, 0.9, 0.5);
-      if (k === 'mono') return this.hsl(hue, 0.85, 0.18 + t * 0.6);
-      if (k === 'turbo') {
-        const r = 0.13572138 + t * (4.61539260 + t * (-42.66032258 + t * (132.13108234 + t * (-152.94239396 + t * 59.28637943))));
-        const g = 0.09140261 + t * (2.19418839 + t * (4.84296658 + t * (-14.18503333 + t * (4.27729857 + t * 2.82956604))));
-        const b = 0.10667330 + t * (12.64194608 + t * (-60.58204836 + t * (110.36276771 + t * (-89.90310912 + t * 27.34824973))));
-        return this.hex(r * 255, g * 255, b * 255);
-      }
-      const A = this.CIVIDIS, x = t * (A.length - 1), j = Math.min(A.length - 2, Math.floor(x)), f = x - j; // cividis
-      const a = this.rgb(A[j]), b = this.rgb(A[j + 1]);
-      return this.hex(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f);
-    });
-    this._c.set(ck, out); return out;
-  },
-  /** CSS gradient preview of a palette. */
-  css(k, hue) { const p = this.palette(k, hue); return `linear-gradient(90deg,${Array.from({ length: 17 }, (_, i) => p[Math.round(i * 255 / 16)]).join(',')})`; },
-  /** Colours for n auto loops (list order). Same evenly spaced palette positions for both modes;
-      "spread" reorders them so that neighbours in the list are far apart too. */
-  assign(n, k = Settings.v.loopPalette, mode = Settings.v.loopColorMode, hue = Settings.v.loopHue) {
-    if (!n) return [];
-    k = this.key(k);
-    if (k === 'distinct' && mode !== 'sequential') { const g = this.golden(); return Array.from({ length: n }, (_, i) => g[i % this.N]); }
-    const pal = this.palette(k, hue);
-    const pos = n === 1 ? [k === 'mono' ? 150 : k === 'cividis' ? 40 : 0] : Array.from({ length: n }, (_, i) => Math.round(i * (this.N - 1) / (n - 1)));
-    if (mode === 'sequential' || n <= 2) return pos.map(p => pal[p]);
-    const gcd = (a, b) => b ? gcd(b, a % b) : a;
-    let step = Math.max(2, Math.round(n * 0.382)); while (gcd(step, n) !== 1) step++;
-    return Array.from({ length: n }, (_, i) => pal[pos[(i * step) % n]]);
-  },
-  /** id -> colour of every auto loop. extra = a draft loop to include (new / being edited). */
-  autoMap(extra) { const ls = Loops.list(extra).filter(l => !l.color), c = this.assign(ls.length); return new Map(ls.map((l, i) => [l.id, c[i]])); },
-  valid(c) { return typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c); }
-};
-const LOOP_SVG = col => `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 22 8 7l12 3 3 12Z" fill="none" stroke="#fff" stroke-width="5.5" stroke-linejoin="round"/><path d="M5 22 8 7l12 3 3 12Z" fill="none" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>` +
-  [[5, 22], [8, 7], [20, 10], [23, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.7" fill="${col}" stroke="#fff" stroke-width="1.4"/>`).join('') + '</svg>';
-/** Search text folding: Turkish letters / accents -> ASCII, lower case ("Kuzey" = "kuzey", "Çukur" = "cukur", "I" = "ı" = "i"). */
-const foldText = s => toAscii(s).toLowerCase();
-/** Search: every word of the query must appear somewhere in the given texts. */
-function matchWords(q, ...texts) {
-  const raw = String(q || '').trim(); if (!raw) return true;
-  const words = foldText(raw).split(/\s+/).filter(Boolean);
-  if (!words.length) return texts.some(t => String(t || '').toLowerCase().includes(raw.toLowerCase())); // query of symbols only
-  const t = texts.filter(x => x != null && x !== '').map(foldText).join(' | ');
-  return words.every(w => t.includes(w));
-}
-const fmtLen = m => m < 1000 ? m.toFixed(1) + ' m' : (m / 1000).toFixed(3) + ' km';
-
-const Loops = {
-  all: new Map(), layers: new Map(), group: null,
-  init() { this.group = L.layerGroup().addTo(MapUI.map); },
-  normalize(l) {
-    const n = Object.assign({ name: 'Loop', note: '', color: null, closed: false, visible: true }, l);
-    n.pts = Array.isArray(l && l.pts) ? l.pts.filter(x => typeof x === 'string' && x) : [];
-    n.color = LoopColors.valid(n.color) ? n.color.toLowerCase() : null; // null = automatic (palette); old named colours -> automatic
-    if (!n.id) n.id = uid();
-    n.closed = !!n.closed && n.pts.length >= 3; n.visible = n.visible !== false;
-    return n;
-  },
-  async load() {
-    const arr = await DB.getKV('loops', []);
-    this.all.clear();
-    for (const l of (Array.isArray(arr) ? arr : [])) { const n = this.normalize(l); this.all.set(n.id, n); }
-    this.renderAll();
-  },
-  get(id) { return this.all.get(id); },
-  /** Sorted by name (natural order). */
-  list(extra) {
-    const coll = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-    const arr = [...this.all.values()].filter(l => !extra || l.id !== extra.id); if (extra) arr.push(extra);
-    return arr.sort((a, b) => coll.compare(a.name, b.name) || String(a.created || '').localeCompare(String(b.created || '')));
-  },
-  _cmap: null,
-  /** Line colour: manual colour, or the automatic palette colour. */
-  colorOf(l) { if (!l) return LOOP_ICON_COL; if (l.color) return l.color; if (!this._cmap) this._cmap = LoopColors.autoMap(); return this._cmap.get(l.id) || LOOP_ICON_COL; },
-  persist() { DB.touch('loops'); PointList.dirty(); return DB.setKV('loops', this.list()); },
-  nextName() {
-    let max = 0; for (const l of this.all.values()) { const m = /^loop[\s_-]*(\d+)$/i.exec(String(l.name).trim()); if (m) max = Math.max(max, +m[1]); }
-    return 'Loop ' + pad(max + 1);
-  },
-  /** Points of a loop in order (deleted points are skipped). */
-  points(l) { return l.pts.map(id => Points.get(id)).filter(Boolean); },
-  latlngs(l, pts = this.points(l)) { const a = pts.map(p => [p.lat, p.lon]); if (l.closed && a.length >= 3) a.push(a[0]); return a; },
-  length(l) { const a = this.latlngs(l); let d = 0; for (let i = 1; i < a.length; i++) d += distM(a[i - 1][0], a[i - 1][1], a[i][0], a[i][1]); return d; },
-  missing(l) { return l.pts.filter(id => !Points.get(id)).length; },
-  /** "C01 → mC02 → C03 → C01" (shortened when long). */
-  sequence(l, max = 10) {
-    const c = this.points(l).map(p => p.code); if (l.closed && c.length >= 3) c.push(c[0]);
-    const s = c.length > max ? [...c.slice(0, max - 3), '…', ...c.slice(-2)] : c;
-    return s.join(' → ');
-  },
-  usedIn(pointId) { return [...this.all.values()].filter(l => l.pts.includes(pointId)); },
-  render(l) {
-    if (!this.group || !l) return;
-    let lay = this.layers.get(l.id);
-    if (!lay) {
-      const id = l.id;
-      const casing = L.polyline([], { color: '#ffffff', weight: 8, opacity: 0.8, interactive: false, lineJoin: 'round', lineCap: 'round' });
-      const line = L.polyline([], { weight: 4, opacity: 1, lineJoin: 'round', lineCap: 'round', bubblingMouseEvents: false });
-      line.on('click', e => {
-        if (LoopDraw.on) { LoopDraw.snapAt(e.latlng); return; }
-        if (SheetEdit.it || State.placing) return;
-        LoopUI.details(id);
-      });
-      lay = { casing, line, fg: L.featureGroup([casing, line]) };
-      this.layers.set(l.id, lay);
-    }
-    const ll = this.latlngs(l);
-    lay.casing.setLatLngs(ll); lay.line.setLatLngs(ll);
-    lay.line.setStyle({ color: this.colorOf(l) });
-    lay.line.unbindTooltip(); lay.line.bindTooltip(esc(l.name), { sticky: true, direction: 'top' });
-    const show = l.visible && ll.length >= 2 && !(LoopDraw.on && LoopDraw.editId === l.id);
-    if (show && !this.group.hasLayer(lay.fg)) this.group.addLayer(lay.fg);
-    if (!show && this.group.hasLayer(lay.fg)) this.group.removeLayer(lay.fg);
-  },
-  renderAll() {
-    this._cmap = null; // auto colours depend on the number / order of the loops
-    for (const [id, lay] of this.layers) if (!this.all.has(id)) { this.group.removeLayer(lay.fg); this.layers.delete(id); }
-    for (const l of this.all.values()) this.render(l);
-  },
-  /** A point was moved / changed / deleted / restored: redraw the loops that use it. */
-  onPoint(pointId) {
-    for (const l of this.all.values()) if (l.pts.includes(pointId)) this.render(l);
-    if (LoopDraw.on && LoopDraw.d.pts.includes(pointId)) LoopDraw.update();
-    if (PointList.open_ && this.all.size) PointList.dirty();
-  },
-  async save(l) {
-    l.updated = new Date().toISOString();
-    this.all.set(l.id, l); this.renderAll();
-    return this.persist();
-  },
-  async create(o) {
-    const now = new Date().toISOString();
-    const l = this.normalize({ id: uid(), name: (o.name || '').trim() || this.nextName(), note: o.note || '', color: o.color, closed: o.closed, visible: true, pts: o.pts, created: now, updated: now });
-    await this.save(l);
-    return l;
-  },
-  async setVisible(id, on) { const l = this.all.get(id); if (!l || l.visible === !!on) return; l.visible = !!on; this.render(l); return this.persist(); },
-  async setAllVisible(on) { for (const l of this.all.values()) { l.visible = !!on; this.render(l); } return this.persist(); },
-  /** Delete with UNDO. */
-  async remove(id) {
-    const l = this.all.get(id); if (!l) return;
-    this.all.delete(id); this.renderAll(); await this.persist();
-    UI.toast(`Deleted loop ${l.name}.`, { action: 'UNDO', timeout: 12000, onAction: async () => { this.all.set(l.id, l); this.renderAll(); await this.persist(); UI.toast(`Restored loop ${l.name}.`, { type: 'ok' }); } });
-  },
-  /** Zoom to a loop; pad: [topLeft, bottomRight] pixel padding. */
-  fit(l, padTL = [60, 60], padBR = [60, 60]) {
-    const ll = this.latlngs(l); if (!ll.length) return UI.toast('This loop has no points on the map.', { type: 'warn' });
-    if (ll.length === 1) return MapUI.map.setView(ll[0], Math.max(MapUI.map.getZoom(), 19));
-    MapUI.map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: padTL, paddingBottomRight: padBR, maxZoom: 20, animate: false });
-  },
-  /** Import from a backup / ZIP. replace: the loops of this device are replaced; merge: only new ids are added. */
-  async importList(arr, mode) {
-    if (mode === 'replace') this.all.clear();
-    let n = 0;
-    for (const x of (Array.isArray(arr) ? arr : [])) { if (!x || this.all.has(x.id)) continue; const l = this.normalize(x); this.all.set(l.id, l); n++; }
-    if (mode === 'replace' || n) { this.renderAll(); await this.persist(); }
-    return n;
-  },
-  /** GeoJSON LineStrings (WGS84 lon/lat) for exports. */
-  geojson() {
-    const crs = CRS.current();
-    return {
-      type: 'FeatureCollection',
-      metadata: { generator: creditLine(), data_acquired_by: DATA_BY, app: APP.name, app_version: APP.version, project: Settings.v.projectName, exported: new Date().toISOString(),
-        geometry_crs: 'WGS84 longitude/latitude (EPSG:4326, RFC 7946)', content: 'loops: polylines through C / mC points (vertices = points, in order)', crs_name: crs.name,
-        auto_colours: { palette: Settings.v.loopPalette, mode: Settings.v.loopColorMode, hue: Settings.v.loopPalette === 'mono' ? Settings.v.loopHue : undefined } },
-      features: this.list().map(l => {
-        const pts = this.points(l), closed = l.closed && pts.length >= 3, seq = closed ? [...pts, pts[0]] : pts;
-        return {
-          type: 'Feature', id: l.id,
-          geometry: seq.length >= 2 ? { type: 'LineString', coordinates: seq.map(p => [p.lon, p.lat]) } : null,
-          properties: { name: l.name, note: l.note || '', color: this.colorOf(l), color_mode: l.color ? 'manual' : 'auto', closed, vertex_count: pts.length, point_numbers: seq.map(p => p.code),
-            point_ids: seq.map(p => p.id), length_m: +this.length(l).toFixed(3), missing_points: this.missing(l), visible: l.visible, created: l.created || null, updated: l.updated || null }
-        };
-      })
-    };
-  },
-  /** PNG export: draw the visible loops. toPx(latlng) -> {x, y} canvas pixels. */
-  drawOnCanvas(ctx, toPx, R) {
-    for (const l of this.list()) {
-      if (!l.visible) continue;
-      const ll = this.latlngs(l); if (ll.length < 2) continue;
-      const pts = ll.map(a => toPx(a));
-      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-      for (const [col, w] of [['rgba(255,255,255,0.85)', 8], [this.colorOf(l), 4]]) {
-        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (const q of pts.slice(1)) ctx.lineTo(q.x, q.y);
-        ctx.strokeStyle = col; ctx.lineWidth = w * R; ctx.stroke();
-      }
-      ctx.restore();
-    }
-  }
-};
-
-/** Drawing / editing a loop: taps snap to the nearest C / mC point. */
-const LoopDraw = {
-  on: false, editId: null, d: null, preview: null, _click: null,
-  snapPx() { return Math.max(44, ViewPrefs.px() * 1.4); },
-  eligible(p) { return !!p && LOOP_TYPES.includes(p.type); },
-  /** Colour of the loop being drawn (manual, or the auto colour it will get). */
-  color() { return this.d.color || LoopColors.autoMap({ id: this.editId || '__draft', name: this.d.name, color: null, created: '~' }).get(this.editId || '__draft') || LOOP_ICON_COL; },
-  start(d, editId) {
-    if (GpsAvg.s || SheetEdit.it) return UI.toast('Finish the current tool first.', { type: 'warn' });
-    if (State.placing) Place.stop();
-    Panel.close(); PointList.close(); MapUI.clearTempPin();
-    this.on = true; this.editId = editId || null;
-    this.d = { name: d.name, color: d.color, note: d.note || '', closed: !!d.closed, pts: (d.pts || []).slice() };
-    for (const t of LOOP_TYPES) Points.ensureVisible(t);
-    if (editId) Loops.render(Loops.get(editId)); // the saved line is hidden while it is edited
-    this.preview = L.layerGroup().addTo(MapUI.map);
-    this._click = e => this.snapAt(e.latlng);
-    MapUI.map.on('click', this._click);
-    $('#fab').hidden = true; $('#loopBar').hidden = false; $('#loopBar').style.borderColor = this.color();
-    document.body.classList.add('loop-drawing');
-    this.update();
-    if (![...Points.all.values()].some(p => this.eligible(p))) UI.toast('There are no C or mC points yet. Add some first - a loop can only connect C / mC points.', { type: 'warn', timeout: 7000 });
-  },
-  /** Nearest C / mC point to a position (within maxPx screen pixels). */
-  nearest(latlng, maxPx = this.snapPx()) {
-    const map = MapUI.map, c = map.latLngToContainerPoint(latlng); let best = null, bd = Infinity;
-    for (const p of Points.all.values()) {
-      if (!this.eligible(p)) continue;
-      const d = map.latLngToContainerPoint([p.lat, p.lon]).distanceTo(c);
-      if (d < bd) { bd = d; best = p; }
-    }
-    return bd <= maxPx ? best : null;
-  },
-  snapAt(latlng) {
-    const p = this.nearest(latlng);
-    if (p) this.add(p); else UI.toast('No C / mC point there - tap on (or close to) a C or mC point.', { timeout: 2500 });
-  },
-  tapPoint(p) {
-    if (this.eligible(p)) return this.add(p);
-    const q = this.nearest(L.latLng(p.lat, p.lon), this.snapPx() * 0.7);
-    if (q) this.add(q); else UI.toast(`${p.code} is not a C / mC point. Loops connect only C and mC points.`, { type: 'warn', timeout: 3500 });
-  },
-  add(p) {
-    const pts = this.d.pts;
-    if (this.d.closed) return UI.toast('The loop is closed. Tap Undo to open it again, or Save.', { timeout: 3000 });
-    if (pts.length && pts[pts.length - 1] === p.id) return UI.toast(`${p.code} is already the last vertex.`, { timeout: 2000 });
-    if (pts.length >= 3 && pts[0] === p.id) { this.d.closed = true; this.update(); UI.toast(`Loop closed at ${p.code}. Save it, or Undo to continue.`, { type: 'ok', timeout: 3000 }); return; }
-    pts.push(p.id);
-    try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) { }
-    this.update();
-  },
-  undo() {
-    if (this.d.closed) this.d.closed = false; else if (this.d.pts.length) this.d.pts.pop(); else return;
-    this.update();
-  },
-  toggleClosed() {
-    if (!this.d.closed && this.d.pts.filter(id => Points.get(id)).length < 3) return UI.toast('A closed loop needs at least 3 points.', { type: 'warn' });
-    this.d.closed = !this.d.closed; this.update();
-  },
-  addAtCenter() {
-    const p = this.nearest(MapUI.map.getCenter(), Math.max(90, this.snapPx() * 2));
-    if (p) this.add(p); else UI.toast('No C / mC point near the map centre.', { timeout: 2500 });
-  },
-  update() {
-    if (!this.on) return;
-    const col = this.color(), pts = this.d.pts.map(id => Points.get(id)).filter(Boolean);
-    const ll = Loops.latlngs(this.d, pts);
-    this.preview.clearLayers();
-    if (ll.length >= 2) {
-      L.polyline(ll, { color: '#fff', weight: 8, opacity: 0.8, interactive: false }).addTo(this.preview);
-      L.polyline(ll, { color: col, weight: 4, dashArray: '10 8', interactive: false }).addTo(this.preview);
-    }
-    pts.forEach((p, i) => L.circleMarker([p.lat, p.lon], { radius: i === 0 ? 22 : 17, color: col, weight: i === 0 ? 4 : 3, fill: false, interactive: false, className: 'lv-ring', dashArray: i === 0 && !this.d.closed ? '6 5' : null }).addTo(this.preview));
-    const len = Loops.length(Object.assign({}, this.d, { pts: pts.map(p => p.id) }));
-    $('#lbTitle').textContent = (this.editId ? 'Edit loop: ' : 'New loop: ') + this.d.name;
-    $('#loopBar').style.borderColor = col;
-    $('#lbInfo').textContent = pts.length
-      ? `${pts.length} point${pts.length === 1 ? '' : 's'}${this.d.closed ? ' · closed' : ''} · ${fmtLen(len)}${this.d.closed ? ' - Save, or Undo to open it again' : ' - tap the next C / mC point' + (pts.length >= 3 ? ' (first point = close)' : '')}`
-      : 'Tap the first C / mC point (taps snap to points).';
-    $('#lbSeq').textContent = Loops.sequence(Object.assign({}, this.d, { pts: pts.map(p => p.id) }), 14);
-    $('#lbUndo').disabled = !pts.length;
-    $('#lbClose').textContent = this.d.closed ? 'Open loop' : 'Close loop';
-    $('#lbClose').disabled = !this.d.closed && pts.length < 3;
-    $('#lbSave').disabled = pts.length < 2;
-    document.body.style.setProperty('--lb-h', $('#loopBar').offsetHeight + 'px');
-  },
-  async save() {
-    const pts = this.d.pts.filter(id => Points.get(id));
-    if (pts.length < 2) return UI.toast('A loop needs at least 2 points.', { type: 'warn' });
-    const editId = this.editId, d = Object.assign({}, this.d, { pts, closed: this.d.closed && pts.length >= 3 });
-    try {
-      let l;
-      if (editId && Loops.get(editId)) { l = Loops.get(editId); Object.assign(l, { pts: d.pts, closed: d.closed, name: d.name, color: d.color, note: d.note }); this.stop(); await Loops.save(l); }
-      else { this.stop(); l = await Loops.create(d); }
-      UI.toast(`Loop ${l.name} saved (${l.pts.length} points, ${fmtLen(Loops.length(l))}).`, { type: 'ok' });
-    } catch (e) { UI.toast(errMsg(e), { type: 'error' }); }
-  },
-  async cancel() {
-    if (!this.on) return;
-    if (!this.editId && this.d.pts.length >= 2 && !(await UI.confirm(`Discard the new loop <b>${esc(this.d.name)}</b> (${this.d.pts.length} points)?`, { ok: 'Discard', danger: true }))) return;
-    this.stop();
-  },
-  stop() {
-    if (!this.on) return;
-    this.on = false;
-    MapUI.map.off('click', this._click); this._click = null;
-    if (this.preview) { this.preview.remove(); this.preview = null; }
-    $('#loopBar').hidden = true; $('#fab').hidden = false;
-    document.body.classList.remove('loop-drawing');
-    const id = this.editId; this.editId = null;
-    if (id) Loops.render(Loops.get(id));
-  }
-};
-
-/** Loop dialogs: new loop (name, color, note) and loop details. */
-const LoopUI = {
-  palOptions(sel) { return Object.entries(LoopColors.PALETTES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(v)}</option>`).join(''); },
-  /** Name / note / colour form. Colour: Auto (palette) or Manual (pick 1 of 256 from any palette). */
-  form(d, id) {
-    const draftId = id || '__draft';
-    const body = h('div', {});
-    body.innerHTML = `
-      <div class="grid2">
-        <label class="fld"><span>Loop name</span><input type="text" id="lpName" autocomplete="off" spellcheck="false"></label>
-        <label class="fld"><span>Note (optional)</span><input type="text" id="lpNote" autocomplete="off"></label>
-      </div>
-      <small class="err" id="lpErr"></small>
-      <div class="fld"><span class="fld-label">Line colour</span>
-        <div class="lc-choice">
-          <label class="check"><input type="radio" name="lpCM" value="auto"> Auto <i class="lc-sw" id="lpAutoSw"></i></label>
-          <label class="check"><input type="radio" name="lpCM" value="manual"> Manual <i class="lc-sw" id="lpManSw"></i></label>
-          <button type="button" class="btn small" id="lpPalBtn">Palette...</button>
-        </div>
-        <div class="hint" id="lpAutoInfo"></div>
-        <div id="lpManual" hidden>
-          <div class="lc-pickhead"><select id="lpPal"></select><input type="range" id="lpHue" min="0" max="359" step="1" title="Hue"></div>
-          <div class="lc-grid" id="lpGrid"></div>
-        </div>
-      </div>`;
-    $('#lpName', body).value = d.name; $('#lpNote', body).value = d.note || '';
-    let color = d.color || null, mode = color ? 'manual' : 'auto';
-    let pick = { pal: Settings.v.loopPalette, hue: Settings.v.loopHue };
-    const pal = $('#lpPal', body), hue = $('#lpHue', body), grid = $('#lpGrid', body);
-    const autoCol = () => LoopColors.autoMap({ id: draftId, name: $('#lpName', body).value.trim() || d.name, color: null, created: d.created || '~' }).get(draftId);
-    const drawGrid = () => {
-      const p = LoopColors.palette(pick.pal, pick.hue);
-      grid.innerHTML = p.map((c, i) => `<button type="button" data-c="${c}" style="background:${c}" title="${c} (${i + 1}/256)" class="${c === color ? 'on' : ''}"></button>`).join('');
-      hue.hidden = pick.pal !== 'mono';
-    };
-    const sync = () => {
-      $$('input[name=lpCM]', body).forEach(r => { r.checked = r.value === mode; });
-      const ac = autoCol();
-      $('#lpAutoSw', body).style.background = ac; $('#lpManSw', body).style.background = color || 'transparent';
-      $('#lpAutoInfo', body).textContent = mode === 'auto' ? `Auto: ${LoopColors.PALETTES[LoopColors.key(Settings.v.loopPalette)]}, ${Settings.v.loopColorMode === 'sequential' ? 'sequential' : 'different from each other'} - the colour follows the number and order of the loops.` : '';
-      $('#lpManual', body).hidden = mode !== 'manual';
-      $$('button', grid).forEach(b => b.classList.toggle('on', b.dataset.c === color));
-    };
-    pal.innerHTML = this.palOptions(pick.pal); hue.value = pick.hue;
-    pal.addEventListener('change', () => { pick.pal = pal.value; drawGrid(); sync(); });
-    hue.addEventListener('input', () => { pick.hue = +hue.value; drawGrid(); sync(); });
-    grid.addEventListener('click', e => { const b = e.target.closest('button[data-c]'); if (b) { color = b.dataset.c; mode = 'manual'; sync(); } });
-    $$('input[name=lpCM]', body).forEach(r => r.addEventListener('change', () => {
-      mode = r.value;
-      if (mode === 'manual' && !color) color = autoCol(); // start from the current auto colour
-      sync();
-    }));
-    $('#lpName', body).addEventListener('input', debounce(sync, 200));
-    $('#lpPalBtn', body).addEventListener('click', () => this.colors(sync));
-    drawGrid(); sync();
-    const read = () => {
-      const name = $('#lpName', body).value.trim();
-      if (!name) { $('#lpErr', body).textContent = 'Loop name is required.'; $('#lpName', body).focus(); return null; }
-      if (name.length > 60) { $('#lpErr', body).textContent = 'Loop name is too long (max 60 characters).'; return null; }
-      return { name, note: $('#lpNote', body).value, color: mode === 'manual' && LoopColors.valid(color) ? color : null };
-    };
-    return { body, read };
-  },
-  /** Palette + order for the automatic loop colours (all loops without a manual colour). */
-  colors(after) {
-    let k = LoopColors.key(Settings.v.loopPalette), mode = Settings.v.loopColorMode === 'sequential' ? 'sequential' : 'spread', hue = LoopColors.hueOf(Settings.v.loopHue);
-    const autoLs = Loops.list().filter(l => !l.color), nMan = Loops.all.size - autoLs.length;
-    const body = h('div', {});
-    body.innerHTML = `
-      <p class="hint">Loops without a manual colour get their colour automatically from this palette (256 colours each), in list order (by name). The colours are recalculated when loops are added or removed: with 2 loops they are 2 very different colours, with 16 or 250 loops they are spread over the whole palette.</p>
-      <div class="fld-label">Palette</div>
-      <div class="lc-pals">${Object.entries(LoopColors.PALETTES).map(([pk, v]) => `<label class="lc-pal"><input type="radio" name="lcPal" value="${pk}"><span><b>${esc(v)}</b><i class="lc-bar" data-k="${pk}"></i></span></label>`).join('')}</div>
-      <label class="fld" id="lcHueFld"><span>Hue of the single-hue palette</span><input type="range" id="lcHue" min="0" max="359" step="1"></label>
-      <div class="fld-label" style="margin-top:8px">Order</div>
-      ${Object.entries(LoopColors.MODES).map(([mk, v]) => `<label class="check"><input type="radio" name="lcMode" value="${mk}"> ${esc(v)}</label>`).join('')}
-      <div class="fld-label" style="margin-top:8px">Preview <span id="lcN" style="text-transform:none"></span></div>
-      <div class="lc-strip" id="lcStrip"></div>
-      ${nMan ? `<label class="check"><input type="checkbox" id="lcReset"> Also set the ${nMan} loop(s) with a manual colour back to Auto</label>` : ''}`;
-    const sync = () => {
-      $$('input[name=lcPal]', body).forEach(r => { r.checked = r.value === k; });
-      $$('input[name=lcMode]', body).forEach(r => { r.checked = r.value === mode; });
-      $$('.lc-bar', body).forEach(b => { b.style.background = LoopColors.css(b.dataset.k, hue); });
-      $('#lcHueFld', body).hidden = k !== 'mono';
-      const reset = $('#lcReset', body) && $('#lcReset', body).checked;
-      const ls = reset ? Loops.list() : autoLs, n = ls.length || 8;
-      const cols = LoopColors.assign(n, k, mode, hue);
-      $('#lcN', body).textContent = ls.length ? `(${ls.length} auto loop${ls.length === 1 ? '' : 's'}, list order)` : '(example with 8 loops)';
-      $('#lcStrip', body).innerHTML = cols.map((c, i) => `<i style="background:${c}" title="${esc(ls[i] ? ls[i].name : 'Loop ' + (i + 1))}: ${c}"></i>`).join('');
-    };
-    $('#lcHue', body).value = hue;
-    $('#lcHue', body).addEventListener('input', e => { hue = +e.target.value; sync(); });
-    body.addEventListener('change', e => {
-      if (e.target.name === 'lcPal') k = e.target.value;
-      if (e.target.name === 'lcMode') mode = e.target.value;
-      sync();
-    });
-    sync();
-    UI.modal({ title: 'Loop colours', body, onClose: () => { if (after) after(); }, buttons: [{ label: 'Cancel' }, { label: 'Apply', cls: 'primary', onClick: async () => {
-      Object.assign(Settings.v, { loopPalette: k, loopColorMode: mode, loopHue: hue }); await Settings.save();
-      if ($('#lcReset', body) && $('#lcReset', body).checked) for (const l of Loops.all.values()) l.color = null;
-      Loops.renderAll(); await Loops.persist();
-      if (LoopDraw.on) LoopDraw.update();
-      UI.toast('Loop colours updated.', { type: 'ok', timeout: 2000 });
-    } }] });
-  },
-  newLoop() {
-    const f = this.form({ name: Loops.nextName(), note: '', color: null });
-    f.body.append(h('p', { class: 'hint' }, 'Then tap C / mC points on the map in order. Every tap snaps to the nearest C or mC point; other points and empty spots are not used. Tap the first point again to close the loop.'));
-    UI.modal({ title: 'New loop', body: f.body, buttons: [{ label: 'Cancel' }, { label: 'Start drawing', cls: 'primary', onClick: () => {
-      const d = f.read(); if (!d) return false;
-      LoopDraw.start(Object.assign(d, { pts: [], closed: false }));
-    } }] });
-  },
-  details(id) {
-    const l = Loops.get(id); if (!l) return;
-    if (LoopDraw.on) return;
-    const f = this.form(l, l.id), miss = Loops.missing(l), pts = Loops.points(l);
-    const notCp = pts.filter(p => !LOOP_TYPES.includes(p.type));
-    const closedChk = h('input', { type: 'checkbox', id: 'lpClosed', checked: l.closed, disabled: pts.length < 3 });
-    const visChk = h('input', { type: 'checkbox', id: 'lpVis', checked: l.visible });
-    f.body.append(...[
-      h('label', { class: 'check' }, closedChk, 'Closed (last point connects back to the first)'),
-      h('label', { class: 'check' }, visChk, 'Show on the map'),
-      h('dl', { class: 'kv' },
-        h('dt', {}, 'Points'), h('dd', {}, String(pts.length)),
-        h('dt', {}, 'Length'), h('dd', {}, fmtLen(Loops.length(l)) + ' (horizontal, WGS84)'),
-        h('dt', {}, 'Order'), h('dd', { style: 'word-break:normal' }, Loops.sequence(l, 200) || '-')),
-      miss ? h('div', { class: 'note-box warn' }, `${miss} point(s) of this loop were deleted; the line skips them.`) : null,
-      notCp.length ? h('div', { class: 'note-box warn' }, `No longer C / mC: ${notCp.map(p => p.code).join(', ')}.`) : null].filter(Boolean));
-    const apply = d => Object.assign(l, d, { closed: closedChk.checked && pts.length >= 3, visible: visChk.checked });
-    UI.modal({ title: /^loop\b/i.test(l.name) ? l.name : 'Loop: ' + l.name, body: f.body, buttons: [
-      { label: 'Delete', cls: 'danger', onClick: async () => { if (!(await UI.confirm(`Delete loop <b>${esc(l.name)}</b>? (The points are not deleted.)`, { danger: true, ok: 'Delete' }))) return false; await Loops.remove(l.id); } },
-      { label: 'Edit points', onClick: async () => { const d = f.read(); if (!d) return false; apply(d); await Loops.save(l); LoopDraw.start(l, l.id); } },
-      { label: 'Zoom to', onClick: () => { const d = f.read(); if (!d) return false; apply(d); l.visible = true; Loops.save(l); Loops.fit(l); } },
-      { label: 'Save', cls: 'primary', onClick: async () => { const d = f.read(); if (!d) return false; apply(d); await Loops.save(l); UI.toast(`Loop ${l.name} saved.`, { type: 'ok', timeout: 2000 }); } }] });
   }
 };
 
@@ -6426,10 +5882,8 @@ const Panel = {
 };
 
 /* === 10b. Point list (right toolbar "List") ==============================
-   All points grouped by class (mC, manhole classes, C, Other) + the loops,
-   one class or all. Search: number, note (points) / name, note, point numbers
-   (loops); case, Turkish letters and accents are ignored, every word must match.
-   Tap a row = go to it on the map. Loop checkbox = show / hide that loop.   */
+   All points grouped by class (mC, manhole classes, C, Other), one class or all,
+   search by number / note. Tap a row = go to the point on the map.          */
 const PointList = {
   open_: false, cls: 'all', q: '',
   /** Groups in display order: mC, manholes by class (+ not set), C, Other. */
@@ -6463,20 +5917,17 @@ const PointList = {
     const nMh = all.filter(p => p.type === 'manhole').length;
     if (this.cls !== 'all' && this.cls !== 'manhole' && !groups.some(g => g.key === this.cls && g.pts.length)) this.cls = 'all';
     if (this.cls === 'manhole' && !nMh) this.cls = 'all';
-    const nL = Loops.all.size;
-    if (this.cls === 'loops' && !nL) this.cls = 'all';
     el.innerHTML = '';
     const chip = (key, label, n, sym) => h('button', { class: 'pl-chip' + (this.cls === key ? ' on' : ''), type: 'button', onclick: () => { this.cls = key; this.render(); } },
       sym ? h('span', { class: 'pl-sym', html: sym }) : null, h('span', {}, label), h('small', {}, String(n)));
-    const chips = h('div', { class: 'pl-chips' }, chip('all', 'All', all.length + nL));
-    if (nL) chips.append(chip('loops', 'Loops', nL, LOOP_SVG(LOOP_ICON_COL)));
+    const chips = h('div', { class: 'pl-chips' }, chip('all', 'All', all.length));
     for (const g of groups) {
       if (g.type === 'manhole' && g.cls === MH_CLASS_ORDER[0] && nMh) chips.append(chip('manhole', 'All manholes', nMh, SYM.manhole(COLORS.blue)));
       if (g.pts.length) chips.append(chip(g.key, g.label.replace(/ \((temporary GCP|GCP)\)$/, ''), g.pts.length, g.sym));
     }
-    const search = h('input', { type: 'search', id: 'plSearch', placeholder: 'Search number, note or loop', value: this.q, autocomplete: 'off', spellcheck: 'false' });
+    const search = h('input', { type: 'search', id: 'plSearch', placeholder: 'Search number or note', value: this.q, autocomplete: 'off', spellcheck: 'false' });
     search.addEventListener('input', debounce(() => { this.q = search.value; this.renderRows(body, groups); }, 150));
-    const head = h('div', { class: 'pn-head' }, h('h2', {}, 'Points'), h('span', { class: 'hint' }, `${all.length} points${nL ? ` · ${nL} loop${nL === 1 ? '' : 's'}` : ''}`),
+    const head = h('div', { class: 'pn-head' }, h('h2', {}, 'Points'), h('span', { class: 'hint' }, `${all.length} total`),
       h('button', { class: 'btn small', 'aria-label': 'Close list', onclick: () => this.close() }, '✕'));
     const filt = h('div', { class: 'pl-filter' }, chips, search);
     const body = h('div', { class: 'pn-body' });
@@ -6487,11 +5938,9 @@ const PointList = {
   },
   renderRows(body, groups) {
     body.innerHTML = '';
-    const q = this.q, match = p => matchWords(q, p.code, p.note);
+    const q = this.q.trim().toLocaleLowerCase('tr'), match = p => !q || String(p.code).toLocaleLowerCase('tr').includes(q) || String(p.note || '').toLocaleLowerCase('tr').includes(q);
     let shown = 0;
-    if (this.cls === 'all' || this.cls === 'loops') shown += this.renderLoops(body);
     for (const g of groups) {
-      if (this.cls === 'loops') break;
       if (this.cls !== 'all' && !(this.cls === 'manhole' ? g.type === 'manhole' : g.key === this.cls)) continue;
       const pts = g.pts.filter(match); if (!pts.length) continue;
       shown += pts.length;
@@ -6508,44 +5957,7 @@ const PointList = {
       }
       body.append(sec);
     }
-    if (!shown) body.append(h('div', { class: 'hint', style: 'padding:12px 2px' }, Points.all.size || Loops.all.size ? 'Nothing matches.' : 'No points yet. Use the + button to add one.'));
-  },
-  /** Loops section: checkbox = visibility, row = zoom to the loop, › = details. Returns the number of rows. */
-  renderLoops(body) {
-    const all = Loops.list(); if (!all.length) return 0;
-    const ls = all.filter(l => matchWords(this.q, l.name, l.note, Loops.points(l).map(p => p.code).join(' ')));
-    if (!ls.length) return 0;
-    const nOn = all.filter(l => l.visible).length;
-    const sec = h('section', { class: 'pl-sec' }, h('h3', {}, h('span', { class: 'pl-sym', html: LOOP_SVG(LOOP_ICON_COL) }), h('span', { class: 'grow' }, 'Loops'),
-      h('span', { class: 'pl-allbtns' },
-        h('button', { class: 'btn small', type: 'button', title: 'Colour palette and order of the loops', onclick: () => LoopUI.colors() }, 'Colours'),
-        h('button', { class: 'btn small', type: 'button', title: 'Show all loops on the map', disabled: nOn === all.length, onclick: () => Loops.setAllVisible(true) }, 'All on'),
-        h('button', { class: 'btn small', type: 'button', title: 'Hide all loops', disabled: nOn === 0, onclick: () => Loops.setAllVisible(false) }, 'All off')),
-      h('small', {}, `${nOn}/${all.length}`)));
-    for (const l of ls) {
-      const col = Loops.colorOf(l), n = Loops.points(l).length, miss = Loops.missing(l);
-      const chk = h('input', { type: 'checkbox', checked: l.visible, 'aria-label': 'Show ' + l.name + ' on the map' });
-      chk.addEventListener('change', () => Loops.setVisible(l.id, chk.checked));
-      sec.append(h('div', { class: 'pl-item' + (l.visible ? '' : ' off') },
-        h('label', { class: 'pl-vis', title: l.visible ? 'Hide this loop' : 'Show this loop' }, chk),
-        h('button', { class: 'pl-row', type: 'button', title: 'Show ' + l.name + ' on the map', onclick: () => this.goToLoop(l) },
-          h('span', { class: 'pl-sym', html: LOOP_SVG(col) }),
-          h('span', { class: 'pl-txt' }, h('b', { class: 'pl-code' }, l.name), h('span', { class: 'pl-seq' }, Loops.sequence(l) || '(no points)'), l.note ? h('span', { class: 'pl-note' }, l.note) : null),
-          h('span', { class: 'pl-ph' + (miss ? '' : ' opt'), title: miss ? miss + ' point(s) deleted' : '' }, `${n} pts${l.closed ? ' ⟲' : ''}`)),
-        h('button', { class: 'btn small pl-open', type: 'button', title: 'Loop details', 'aria-label': 'Details of ' + l.name, onclick: () => { this.close(); LoopUI.details(l.id); } }, '›')));
-    }
-    body.append(sec);
-    return ls.length;
-  },
-  /** Zoom to a loop in the part of the map the list does not cover (turns it on if hidden). */
-  goToLoop(l) {
-    if (!l.visible) Loops.setVisible(l.id, true);
-    let tl = [50, 50], br = [50, 50];
-    if (this.open_) {
-      const r = $('#listPanel').getBoundingClientRect(), mr = $('#map').getBoundingClientRect();
-      if (r.width >= mr.width - 4) br = [50, Math.max(50, mr.bottom - r.top + 30)]; else br = [Math.max(50, mr.right - r.left + 30), 50];
-    }
-    Loops.fit(l, tl, br);
+    if (!shown) body.append(h('div', { class: 'hint', style: 'padding:12px 2px' }, Points.all.size ? 'No points match.' : 'No points yet. Use the + button to add one.'));
   },
   /** Center the point in the part of the map that the list does not cover, and flash its marker. */
   goTo(p, noOffset) {
@@ -8891,7 +8303,6 @@ const Exporter = {
       `Project:   ${Settings.v.projectName}`,
       `Exported:  ${fmtDateTime(new Date().toISOString())} (device local time)`,
       `Points:    ${rows.length} (${counts}), photos: ${nP}`,
-      Loops.all.size ? `Loops:     ${Loops.all.size} (${Loops.list().map(l => toAscii(l.name) + ' ' + Loops.points(l).length + ' pts' + (l.closed ? ' closed' : '')).join(', ')})` : null,
       '',
       'COORDINATE SYSTEM',
       `  CRS used for E/N: ${crs.name}${crs.epsg ? ' (' + crs.epsg + ')' : ''}${crs.zone ? ', zone ' + crs.zone : ''}`,
@@ -8934,7 +8345,6 @@ const Exporter = {
       'CONTENTS',
       '  points.geojson  all exported points with properties (property "class" = point class)',
       '  points.csv      same data as a table',
-      Loops.all.size ? `  loops.geojson   ${Loops.all.size} loop(s) as LineStrings through C / mC points (point_numbers = vertex order; closed loops end at the first point)` : null,
       opts.perClass ? '  by_class/       one GeoJSON + CSV per point class (' + this.byClass(rows).map(([t]) => this.classSuffix(t)).join(', ') + ')' : null,
       '  photos/         geotagged JPEG photos',
       '  README.txt      this file',
@@ -8993,7 +8403,7 @@ const Exporter = {
       note: 'Open this ZIP with "Open ZIP" (top bar) in ' + APP.name + ' to continue the project. Orthophotos / PDF site plans are not included: see "rasters" for their file names.',
       generator: creditLine(), data_acquired_by: DATA_BY, app: APP.id, app_name: APP.name, app_version: APP.version, exported: new Date().toISOString(),
       project: Settings.v.projectName, settings: Settings.v, custom_crs: CRS.custom, view: State.view,
-      points: rows.map(r => r.p), loops: Loops.list(), photo_files: files, rasters: this.rasterRefs()
+      points: rows.map(r => r.p), photo_files: files, rasters: this.rasterRefs()
     };
   },
   async zip(rows, prog, opts = {}) {
@@ -9001,7 +8411,6 @@ const Exporter = {
     zip.file('project.json', JSON.stringify(this.projectJson(rows), null, 1), { compression: 'DEFLATE' });
     zip.file('points.geojson', JSON.stringify(this.geojson(rows), null, 2), { compression: 'DEFLATE' });
     zip.file('points.csv', this.csv(rows), { compression: 'DEFLATE' });
-    if (Loops.all.size) zip.file('loops.geojson', JSON.stringify(Loops.geojson(), null, 2), { compression: 'DEFLATE' });
     if (opts.perClass) {
       const bc = zip.folder('by_class');
       for (const [t, rs] of this.byClass(rows)) {
@@ -9024,7 +8433,6 @@ const Exporter = {
     await this.writeFile(sub, 'points.geojson', new Blob([JSON.stringify(this.geojson(rows), null, 2)], { type: 'application/geo+json' }));
     await this.writeFile(sub, 'points.csv', new Blob([this.csv(rows)], { type: 'text/csv' }));
     await this.writeFile(sub, 'project.json', new Blob([JSON.stringify(this.projectJson(rows), null, 1)], { type: 'application/json' }));
-    if (Loops.all.size) await this.writeFile(sub, 'loops.geojson', new Blob([JSON.stringify(Loops.geojson(), null, 2)], { type: 'application/geo+json' }));
     if (opts.perClass) {
       const bc = await sub.getDirectoryHandle('by_class', { create: true });
       for (const [t, rs] of this.byClass(rows)) {
@@ -9529,8 +8937,6 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
       if (img.close) img.close();
     }
 
-    prog.set(88, 'Drawing loops...');
-    Loops.drawOnCanvas(ctx, ll => map.project(ll, exportZ).subtract(origin), R);
     prog.set(90, 'Drawing points and labels...');
     const s = ViewPrefs.size, symPx = 28 * s * R;
     const includePhotoCounts = !!ViewPrefs.photoCounts;
@@ -9633,7 +9039,6 @@ map.on('popupopen',function(ev){Array.prototype.forEach.call(ev.popup.getElement
           if (geoAll) {
             addResult(new Blob([JSON.stringify(this.geojson(rows), null, 2)], { type: 'application/geo+json' }), base + '.geojson');
             await sleep(400); addResult(new Blob([this.csv(rows)], { type: 'text/csv' }), base + '.csv'); await sleep(400);
-            if (Loops.all.size) { addResult(new Blob([JSON.stringify(Loops.geojson(), null, 2)], { type: 'application/geo+json' }), base + '_loops.geojson'); await sleep(400); }
           }
           if (perClass) for (const [t, rs] of this.byClass(rows)) {
             const b = base + '_' + this.classSuffix(t);
@@ -9680,7 +9085,7 @@ const Backup = {
   async build(prog) {
     const points = Points.list();
     const head = { generator: creditLine(), app: APP.id, app_name: APP.name, app_version: APP.version, format_version: 2,
-      exported: new Date().toISOString(), project: Settings.v.projectName, settings: Settings.v, custom_crs: CRS.custom, view: State.view, points, loops: Loops.list() };
+      exported: new Date().toISOString(), project: Settings.v.projectName, settings: Settings.v, custom_crs: CRS.custom, view: State.view, points };
     const parts = [JSON.stringify(head).slice(0, -1), ',"photos":['];
     const total = points.reduce((s, p) => s + p.photos.length, 0); let i = 0, first = true;
     for (const p of points) for (const ph of p.photos) {
@@ -9705,7 +9110,7 @@ const Backup = {
     return new Blob(parts, { type: 'application/json' });
   },
   async now() {
-    if (!Points.all.size && !Rasters.items.size && !Loops.all.size) return UI.toast('Nothing to back up yet.');
+    if (!Points.all.size && !Rasters.items.size) return UI.toast('Nothing to back up yet.');
     const prog = UI.progress('Creating backup...');
     try {
       const blob = await this.build(prog);
@@ -9735,11 +9140,11 @@ const Backup = {
       for (const p of data.points) if (p.type === 'gcp') p.type = 'tgcp';
       if (data.settings) Settings.migrateV1(data.settings);
     }
-    const body = h('div', { html: `<p>${o.what || 'Backup'} <b>${esc(data.project || '?')}</b> from ${esc(fmtDateTime(data.exported))}: <b>${data.points.length}</b> points, <b>${nPh}</b> photos${Array.isArray(data.loops) && data.loops.length ? `, <b>${data.loops.length}</b> loops` : ''}.</p>
+    const body = h('div', { html: `<p>${o.what || 'Backup'} <b>${esc(data.project || '?')}</b> from ${esc(fmtDateTime(data.exported))}: <b>${data.points.length}</b> points, <b>${nPh}</b> photos.</p>
       ${o.note || ''}
       <p>This device currently has <b>${Points.all.size}</b> points.</p>
       <label class="check"><input type="checkbox" id="imSet" checked> Also restore settings and custom CRS</label>
-      <div class="note-box warn"><b>Replace</b> deletes all current points, loops and photos first${o.keepOverlays ? ' (orthophotos and PDF plans on this device are kept)' : ''}. <b>Merge</b> only adds points that are not already here (codes that clash get a suffix).</div>` });
+      <div class="note-box warn"><b>Replace</b> deletes all current points and photos first${o.keepOverlays ? ' (orthophotos and PDF plans on this device are kept)' : ''}. <b>Merge</b> only adds points that are not already here (codes that clash get a suffix).</div>` });
     const mode = await new Promise(res => UI.modal({ title: o.title || 'Import project', body, onClose: r => res(r || null),
       buttons: [{ label: 'Cancel', value: null }, { label: 'Merge', value: 'merge' }, { label: 'Replace', cls: 'danger', value: 'replace' }] }));
     if (!mode) return;
@@ -9786,9 +9191,8 @@ const Backup = {
         if (Array.isArray(data.custom_crs)) { for (const c of data.custom_crs) if (!CRS.custom.some(x => x.id === c.id)) CRS.custom.push(c); await CRS.saveCustom(); }
         Theme.apply(); $('#projTitle').textContent = Settings.v.projectName;
       }
-      const nLoops = await Loops.importList(data.loops, mode);
       await Points.reload(); Points.applyFilter(Settings.v.visibleTypes, true); Readout.update();
-      prog.close(); UI.toast(`Imported ${n} points${nLoops ? ', ' + nLoops + ' loop(s)' : ''}${skipped ? ', skipped ' + skipped + ' already present' : ''}.`, { type: 'ok', timeout: 6000 });
+      prog.close(); UI.toast(`Imported ${n} points${skipped ? ', skipped ' + skipped + ' already present' : ''}.`, { type: 'ok', timeout: 6000 });
       Points.fitAll();
       if (PointList.open_) PointList.render();
     } catch (e) { prog.close(); throw e; }
@@ -9855,7 +9259,7 @@ const ProjectZip = {
       if (load) photos.push({ id: ph.id, point_id: p.id, mime: 'image/jpeg', load }); else missing++;
     }
     return { app: APP.id, format_version: 2, project: d.project, exported: d.exported, settings: d.settings || null, custom_crs: d.custom_crs || [],
-      view: d.view || null, points: d.points, loops: Array.isArray(d.loops) ? d.loops : [], photos, overlays: [], rasters_ref: Array.isArray(d.rasters) ? d.rasters : [], _missingPhotos: missing };
+      view: d.view || null, points: d.points, photos, overlays: [], rasters_ref: Array.isArray(d.rasters) ? d.rasters : [], _missingPhotos: missing };
   },
   /** Older ZIPs: rebuild points from the exported GeoJSON (number, type/class, note, photos ...). */
   fromGeojson(gj, zip, prefix) {
@@ -10225,11 +9629,6 @@ function bindUI() {
   ViewPrefs.apply();
   $('#pbCancel').onclick = () => Place.stop();
   $('#pbConfirm').onclick = () => Place.confirm();
-  $('#lbCenter').onclick = () => LoopDraw.addAtCenter();
-  $('#lbUndo').onclick = () => LoopDraw.undo();
-  $('#lbClose').onclick = () => LoopDraw.toggleClosed();
-  $('#lbCancel').onclick = () => LoopDraw.cancel();
-  $('#lbSave').onclick = () => LoopDraw.save();
   $('#camShutter').onclick = () => Camera.shutter();
   $('#camSystem').onclick = () => Camera.system();
   $('#camClose').onclick = () => Camera.close(null);
@@ -10245,7 +9644,6 @@ function bindUI() {
     if (SheetEdit.it) return SheetEdit.pick ? SheetEdit.setPick(null) : SheetEdit.close();
     if (!$('#camera').hidden) return Camera.close(null);
     if (State.placing) return Place.stop();
-    if (LoopDraw.on) return LoopDraw.cancel();
     if (Panel.id) Panel.close();
     else if (PointList.open_) PointList.close();
   });
@@ -10308,13 +9706,11 @@ async function init() {
   Readout.init();
   LongPress.init();
   Points.init();
-  Loops.init();
   Minimap.init();
   bindUI();
   Net.init();
   if (!DB.disabled) {
     try { await Points.load(); } catch (e) { UI.toast('Could not load points: ' + errMsg(e), { type: 'error' }); }
-    try { await Loops.load(); } catch (e) { UI.toast('Could not load loops: ' + errMsg(e), { type: 'error' }); }
     try { await Rasters.load(); } catch (e) { UI.toast('Could not load rasters: ' + errMsg(e), { type: 'error' }); }
   }
   Readout.update(); GPS.badge();
